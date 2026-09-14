@@ -147,3 +147,12 @@ nav button{position:relative}nav button em{margin-left:auto;min-width:20px;heigh
 
 .documentUpload{display:inline-flex!important;margin:0!important;padding:7px 10px;border:1px solid #b8c9c0;border-radius:8px;color:#176343;background:#f7faf8;font-size:11px!important;font-weight:850!important;cursor:pointer}
 .documentUpload input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+
+.portalLoading{padding:50px;background:#fff;border:1px solid #dce4df;border-radius:14px;color:#627169;text-align:center}
+.producerIdentity dl{display:grid;gap:0;margin:15px 0 0}.producerIdentity dl div{display:grid;grid-template-columns:140px 1fr;gap:15px;padding:11px 0;border-bottom:1px solid #edf1ee}.producerIdentity dt{color:#718078;font-size:12px}.producerIdentity dd{margin:0;font-weight:750}
+.portalItem{display:grid;gap:6px;padding:14px 0;border-bottom:1px solid #e8edea}.portalItem span,.portalItem small{color:#6b7871}
+.portalDeliveries{margin:16px 0}.portalDeliveries a{color:#176343;font-weight:800}
+.portalEconomy{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.tablePanel select{min-width:170px;padding:7px;border:1px solid #cbd7d1;border-radius:7px;background:#fff}
+.statusActive,.statusInactive{border:0;border-radius:99px;padding:6px 10px;font-size:11px;font-weight:850;cursor:pointer}.statusActive{background:#dff1e8;color:#176343}.statusInactive{background:#f2dfdf;color:#8c3333}
+@media(max-width:650px){.producerIdentity dl div{grid-template-columns:1fr;gap:3px}.portalEconomy{grid-template-columns:1fr}}
