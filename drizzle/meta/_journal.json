@@ -15,6 +15,13 @@
       "when": 1789390890000,
       "tag": "0001_tienda",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1789391500000,
+      "tag": "0002_usuarios_roles",
+      "breakpoints": true
     }
   ]
 }
