@@ -5,3 +5,63 @@ export const fincas=pgTable("fincas",{id:uuid("id").defaultRandom().primaryKey()
 export const recepciones=pgTable("recepciones",{id:uuid("id").defaultRandom().primaryKey(),productorId:uuid("productor_id").references(()=>productores.id).notNull(),fincaId:uuid("finca_id").references(()=>fincas.id),oblea:varchar("oblea",{length:50}),numeroVale:varchar("numero_vale",{length:50}).notNull(),fechaHora:timestamp("fecha_hora",{withTimezone:true}).notNull(),variedad:varchar("variedad",{length:100}).notNull(),codigoVariedad:varchar("codigo_variedad",{length:30}),organica:boolean("organica").default(false),pesoBruto:integer("peso_bruto").notNull(),tara:integer("tara").notNull(),pesoNeto:integer("peso_neto").notNull(),tenorAzucar:decimal("tenor_azucar",{precision:8,scale:2}),patente:varchar("patente",{length:20}),modeloVehiculo:varchar("modelo_vehiculo",{length:60}),conductor:varchar("conductor",{length:180}),tipoCosecha:varchar("tipo_cosecha",{length:50}),modalidad:varchar("modalidad",{length:50}),observaciones:text("observaciones"),creadoEn:timestamp("creado_en",{withTimezone:true}).defaultNow().notNull()});
 export const documentos=pgTable("documentos",{id:uuid("id").defaultRandom().primaryKey(),recepcionId:uuid("recepcion_id").references(()=>recepciones.id),nombre:text("nombre").notNull(),url:text("url").notNull(),tipoMime:varchar("tipo_mime",{length:100}),creadoEn:timestamp("creado_en",{withTimezone:true}).defaultNow().notNull()});
 export const auditoria=pgTable("auditoria",{id:uuid("id").defaultRandom().primaryKey(),usuarioId:varchar("usuario_id",{length:180}),entidad:varchar("entidad",{length:80}).notNull(),entidadId:uuid("entidad_id").notNull(),accion:varchar("accion",{length:40}).notNull(),antes:jsonb("antes"),despues:jsonb("despues"),creadoEn:timestamp("creado_en",{withTimezone:true}).defaultNow().notNull()});
+
+export const estadoPedido=pgEnum("estado_pedido",["borrador","pendiente_pago","pagado","preparando","enviado","entregado","cancelado"]);
+export const tipoMovimientoStock=pgEnum("tipo_movimiento_stock",["entrada","salida","ajuste","reserva","liberacion"]);
+export const productos=pgTable("productos",{
+ id:uuid("id").defaultRandom().primaryKey(),
+ sku:varchar("sku",{length:50}).notNull().unique(),
+ slug:varchar("slug",{length:180}).notNull().unique(),
+ marca:varchar("marca",{length:120}).notNull(),
+ nombre:varchar("nombre",{length:180}).notNull(),
+ descripcion:text("descripcion"),
+ categoria:varchar("categoria",{length:80}).notNull(),
+ presentacion:varchar("presentacion",{length:120}).notNull(),
+ precioCentavos:integer("precio_centavos"),
+ stock:integer("stock").default(0).notNull(),
+ stockMinimo:integer("stock_minimo").default(0).notNull(),
+ imagenUrl:text("imagen_url"),
+ publicado:boolean("publicado").default(false).notNull(),
+ destacado:boolean("destacado").default(false).notNull(),
+ creadoEn:timestamp("creado_en",{withTimezone:true}).defaultNow().notNull(),
+ actualizadoEn:timestamp("actualizado_en",{withTimezone:true}).defaultNow().notNull()
+});
+export const pedidos=pgTable("pedidos",{
+ id:uuid("id").defaultRandom().primaryKey(),
+ numero:varchar("numero",{length:30}).notNull().unique(),
+ estado:estadoPedido("estado").default("borrador").notNull(),
+ clienteNombre:varchar("cliente_nombre",{length:180}).notNull(),
+ clienteEmail:varchar("cliente_email",{length:180}).notNull(),
+ clienteTelefono:varchar("cliente_telefono",{length:50}).notNull(),
+ localidad:varchar("localidad",{length:120}).notNull(),
+ domicilio:text("domicilio"),
+ observaciones:text("observaciones"),
+ subtotalCentavos:integer("subtotal_centavos").default(0).notNull(),
+ envioCentavos:integer("envio_centavos").default(0).notNull(),
+ totalCentavos:integer("total_centavos").default(0).notNull(),
+ mercadoPagoId:varchar("mercado_pago_id",{length:180}),
+ pagoEstado:varchar("pago_estado",{length:50}).default("no_iniciado").notNull(),
+ creadoEn:timestamp("creado_en",{withTimezone:true}).defaultNow().notNull(),
+ actualizadoEn:timestamp("actualizado_en",{withTimezone:true}).defaultNow().notNull()
+});
+export const pedidoItems=pgTable("pedido_items",{
+ id:uuid("id").defaultRandom().primaryKey(),
+ pedidoId:uuid("pedido_id").references(()=>pedidos.id).notNull(),
+ productoId:uuid("producto_id").references(()=>productos.id).notNull(),
+ sku:varchar("sku",{length:50}).notNull(),
+ nombre:varchar("nombre",{length:180}).notNull(),
+ cantidad:integer("cantidad").notNull(),
+ precioUnitarioCentavos:integer("precio_unitario_centavos").notNull(),
+ subtotalCentavos:integer("subtotal_centavos").notNull()
+});
+export const movimientosStock=pgTable("movimientos_stock_tienda",{
+ id:uuid("id").defaultRandom().primaryKey(),
+ productoId:uuid("producto_id").references(()=>productos.id).notNull(),
+ tipo:tipoMovimientoStock("tipo").notNull(),
+ cantidad:integer("cantidad").notNull(),
+ stockAnterior:integer("stock_anterior").notNull(),
+ stockPosterior:integer("stock_posterior").notNull(),
+ referencia:varchar("referencia",{length:180}),
+ usuarioId:varchar("usuario_id",{length:180}),
+ creadoEn:timestamp("creado_en",{withTimezone:true}).defaultNow().notNull()
+});
