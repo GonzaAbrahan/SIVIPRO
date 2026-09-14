@@ -36,6 +36,13 @@
       "when": 1789408400000,
       "tag": "0004_catalogo_fecovita",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1789409300000,
+      "tag": "0005_usuario_productor",
+      "breakpoints": true
     }
   ]
 }
