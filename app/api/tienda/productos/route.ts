@@ -10,7 +10,7 @@ export async function GET(){
   const rows=await getDb().select({
    id:productos.id,sku:productos.sku,slug:productos.slug,marca:productos.marca,nombre:productos.nombre,
    descripcion:productos.descripcion,categoria:productos.categoria,presentacion:productos.presentacion,
-   precioCentavos:productos.precioCentavos,stock:productos.stock,imagenUrl:productos.imagenUrl,destacado:productos.destacado
+   precioCentavos:productos.precioCentavos,stock:productos.stock,imagenUrl:productos.imagenUrl,destacado:productos.destacado,origenUrl:productos.origenUrl,disponibilidadExterna:productos.disponibilidadExterna,sincronizadoEn:productos.sincronizadoEn
   }).from(productos).where(eq(productos.publicado,true)).orderBy(asc(productos.marca),asc(productos.nombre));
   return NextResponse.json({productos:rows});
  }catch(error){
