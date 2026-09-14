@@ -27,3 +27,30 @@ nav button{position:relative}nav button em{margin-left:auto;min-width:20px;heigh
 .previewTag{background:#efe4d1;color:#735126}
 @media(max-width:1180px){.wineGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:700px){.coopHero{min-height:520px;background-position:58% center}.wineGrid{grid-template-columns:1fr}.wineImage{height:390px}.catalogHead{align-items:flex-start}.catalogControls{justify-items:start;width:100%}}
+
+/* Dirección de arte: tradición local, escala cooperativa y lenguaje editorial */
+.institutional{--wine:#5a1725;--ink:#13231d;--paper:#f7f3eb}
+.coopHero{overflow:hidden}
+.heroActions{display:flex;align-items:center;gap:24px;flex-wrap:wrap}
+.heroActions a{color:#fff;text-decoration:none;font-size:13px;font-weight:850;letter-spacing:.04em;margin-top:18px;border-bottom:1px solid #ffffff80;padding-bottom:4px}
+.heroSeal{position:absolute;right:clamp(24px,6vw,90px);bottom:54px;width:142px;height:142px;border:1px solid #d7b875aa;border-radius:50%;display:flex;align-items:center;justify-content:center;gap:9px;color:#fff;background:#102a20cc;backdrop-filter:blur(8px);box-shadow:0 20px 60px #0005}
+.heroSeal b{font-family:Georgia,serif;font-size:46px;color:#d7b875;line-height:1}
+.heroSeal span{font-size:11px;line-height:1.25;text-transform:uppercase;letter-spacing:.12em}
+.story h2,.values h2,.fecovitaBand h2,.socialStory h2{letter-spacing:-.035em}
+.story p:first-of-type:first-letter{float:left;font-family:Georgia,serif;font-size:58px;line-height:.82;padding:8px 8px 0 0;color:#9b743e}
+.socialStory{margin:0 clamp(30px,7vw,110px) 90px;display:grid;grid-template-columns:.75fr 1.25fr;background:#132f25;color:#fff;min-height:430px}
+.socialCopy{padding:60px}
+.socialCopy small{font-size:11px;letter-spacing:.18em;font-weight:900;color:#d4ae68}
+.socialCopy h2{font-family:Georgia,serif;font-size:46px;font-weight:500;line-height:1.05;margin:14px 0 24px}
+.socialCopy p{color:#c9d6d0;line-height:1.75}
+.socialCopy a{display:inline-block;margin-top:18px;color:#e1c487;text-decoration:none;font-weight:850}
+.socialCards{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:#ffffff22}
+.socialCards a{min-height:430px;padding:34px;display:flex;flex-direction:column;justify-content:flex-end;color:#fff;text-decoration:none;position:relative;isolation:isolate;background:linear-gradient(180deg,#5c1e2a22,#1b1715e8),url("https://culturaysabores.com.ar/images/v2/6adUyJqD9vTBHcYOVxxzhxtbe0rhWLOTW5jziCNF.jpg") center/cover;transition:filter .25s ease}
+.socialCards a:nth-child(2){background-position:72% center;filter:saturate(.72)}
+.socialCards a:hover{filter:brightness(1.1)}
+.socialCards span{color:#dfbe7e;font-size:10px;font-weight:900;letter-spacing:.16em;text-transform:uppercase}
+.socialCards b{font-family:Georgia,serif;font-size:25px;font-weight:500;margin:10px 0}
+.socialCards small{font-size:11px;color:#e7ece9}
+.fecovitaBand{border-radius:2px;box-shadow:inset 4px 0 #b68b48}
+@media(max-width:900px){.heroSeal{width:108px;height:108px;right:22px;bottom:28px}.heroSeal b{font-size:34px}.socialStory{grid-template-columns:1fr}.socialCards a{min-height:320px}}
+@media(max-width:620px){.heroSeal{display:none}.socialStory{margin:0 18px 55px}.socialCopy{padding:38px 26px}.socialCopy h2{font-size:36px}.socialCards{grid-template-columns:1fr}.socialCards a{min-height:260px}}
