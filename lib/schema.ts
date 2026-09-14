@@ -65,3 +65,16 @@ export const movimientosStock=pgTable("movimientos_stock_tienda",{
  usuarioId:varchar("usuario_id",{length:180}),
  creadoEn:timestamp("creado_en",{withTimezone:true}).defaultNow().notNull()
 });
+
+export const rolUsuario=pgEnum("rol_usuario",["administrador","bascula","tecnico","tesoreria","consejo"]);
+export const usuarios=pgTable("usuarios",{
+ id:uuid("id").defaultRandom().primaryKey(),
+ proveedorId:varchar("proveedor_id",{length:180}).notNull().unique(),
+ email:varchar("email",{length:180}).notNull().unique(),
+ nombre:varchar("nombre",{length:180}).notNull(),
+ rol:rolUsuario("rol").default("consejo").notNull(),
+ activo:boolean("activo").default(true).notNull(),
+ ultimoAcceso:timestamp("ultimo_acceso",{withTimezone:true}),
+ creadoEn:timestamp("creado_en",{withTimezone:true}).defaultNow().notNull(),
+ actualizadoEn:timestamp("actualizado_en",{withTimezone:true}).defaultNow().notNull()
+});
