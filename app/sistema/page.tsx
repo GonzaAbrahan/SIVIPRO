@@ -2,6 +2,7 @@
 import {useEffect,useMemo,useState} from "react";
 import {SignInButton,UserButton,useAuth,useUser} from "@clerk/nextjs";
 import ProducersPanel from "../components/producers-panel";
+import FarmsPanel from "../components/farms-panel";
 
 type Section="Mi cuenta"|"Dashboard"|"Cooperativa"|"Productores"|"Fincas"|"Recepción INV"|"Insumos"|"Liquidaciones"|"Importación"|"Auditoría"|"Administración";
 const nav:Section[]=["Mi cuenta","Dashboard","Cooperativa","Productores","Fincas","Recepción INV","Insumos","Liquidaciones","Importación","Auditoría","Administración"];
@@ -55,7 +56,7 @@ export default function SiviproApp(){
  </div>}
 
  {section==="Productores"&&<ProducersPanel role={role}/>}
- {section==="Fincas"&&<><Title title="Fincas y parcelas" text="Ubicación, superficies, cultivos, riego y georreferenciación." action="Agregar finca" onClick={()=>setModal("finca")}/><section className="panel"><Empty title="Sin fincas cargadas" text="Las fincas se incorporarán al importar los productores o mediante carga manual." button="Agregar primera finca" onClick={()=>setModal("finca")}/></section></>}
+ {section==="Fincas"&&<FarmsPanel role={role}/>}
  {section==="Recepción INV"&&<><Title title="Recepción de uva" text="Formulario completo basado en la declaración jurada de ingreso de uva." action="Nueva recepción" onClick={()=>setModal("recepcion")}/><div className="metrics three"><article><span>Ingresos del día</span><b>0</b><small>Sin pesadas</small></article><article><span>Peso neto</span><b>0 kg</b><small>Calculado automáticamente</small></article><article><span>Documentos</span><b>0</b><small>Fotos y PDF asociados</small></article></div><section className="panel"><Empty title="Sin recepciones registradas" text="Cada ingreso conservará productor, finca, pesaje, variedad, vehículo, conductor, modalidad y comprobante."/></section></>}
  {section==="Insumos"&&<><Title title="Catálogo de insumos" text="Inventario, lotes, vencimientos, precios y retiros de socios." action="Agregar insumo" onClick={()=>setModal("insumo")}/><div className="notice"><b>Control técnico</b><span>Los fitosanitarios deben verificarse contra el registro vigente de SENASA antes de habilitar entregas.</span></div><section className="panel tablePanel"><div className="tools"><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar insumo…"/></div><table><thead><tr><th>Código</th><th>Categoría</th><th>Descripción</th><th>Unidad</th><th>Stock</th><th>Estado</th></tr></thead><tbody>{visibleSupplies.map(x=><tr key={x[0]}>{x.map(v=><td key={v}>{v}</td>)}<td>0</td><td><span className="pending">Completar</span></td></tr>)}</tbody></table></section></>}
  {section==="Liquidaciones"&&<><Title title="Liquidaciones de socios" text="Entregas, bonificaciones, insumos, anticipos, retenciones y saldo final." action="Nueva liquidación"/><section className="panel"><Empty title="Sin liquidaciones generadas" text="El módulo se activará después de importar productores y validar las recepciones de la campaña."/></section></>}
