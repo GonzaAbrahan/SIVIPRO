@@ -1,4 +1,4 @@
-import {eq} from "drizzle-orm";
+import {desc,eq} from "drizzle-orm";
 import {z} from "zod";
 import {getDb} from "@/lib/db";
 import {requireRoles} from "@/lib/authz";
@@ -16,7 +16,7 @@ const input=z.object({
 export async function GET(){
  const access=await requireRoles(["administrador","bascula","tecnico","tesoreria","consejo"]);
  if(!access.ok)return Response.json({error:access.error},{status:access.status});
- return Response.json(await getDb().select().from(recepciones));
+ return Response.json(await getDb().select({id:recepciones.id,productorId:recepciones.productorId,productor:productores.nombre,fincaId:recepciones.fincaId,finca:fincas.nombre,oblea:recepciones.oblea,numeroVale:recepciones.numeroVale,fechaHora:recepciones.fechaHora,variedad:recepciones.variedad,pesoBruto:recepciones.pesoBruto,tara:recepciones.tara,pesoNeto:recepciones.pesoNeto,tenorAzucar:recepciones.tenorAzucar,tipoCosecha:recepciones.tipoCosecha,modalidad:recepciones.modalidad}).from(recepciones).innerJoin(productores,eq(recepciones.productorId,productores.id)).leftJoin(fincas,eq(recepciones.fincaId,fincas.id)).orderBy(desc(recepciones.fechaHora)));
 }
 export async function POST(req:Request){
  const access=await requireRoles(["administrador","bascula"]);
