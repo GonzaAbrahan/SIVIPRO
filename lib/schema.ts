@@ -73,6 +73,7 @@ export const rolUsuario=pgEnum("rol_usuario",["administrador","bascula","tecnico
 export const usuarios=pgTable("usuarios",{
  id:uuid("id").defaultRandom().primaryKey(),
  proveedorId:varchar("proveedor_id",{length:180}).notNull().unique(),
+ productorId:uuid("productor_id").references(()=>productores.id),
  email:varchar("email",{length:180}).notNull().unique(),
  nombre:varchar("nombre",{length:180}).notNull(),
  rol:rolUsuario("rol").default("socio").notNull(),
