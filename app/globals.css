@@ -144,3 +144,6 @@ nav button{position:relative}nav button em{margin-left:auto;min-width:20px;heigh
 .producerPortalGrid h2{font-family:Georgia,serif;font-size:24px;margin:12px 0 7px}.producerPortalGrid p{color:#68766f}
 .producerPortalGrid b{display:inline-block;margin-top:9px;background:#fff1d7;color:#88601f;padding:6px 9px;border-radius:99px;font-size:10px}
 @media(max-width:650px){.producerPortalHero{align-items:flex-start}.producerPortalHero>span{display:none}.producerPortalGrid{grid-template-columns:1fr}}
+
+.documentUpload{display:inline-flex!important;margin:0!important;padding:7px 10px;border:1px solid #b8c9c0;border-radius:8px;color:#176343;background:#f7faf8;font-size:11px!important;font-weight:850!important;cursor:pointer}
+.documentUpload input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
