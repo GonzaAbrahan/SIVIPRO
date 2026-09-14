@@ -16,7 +16,8 @@
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "zod": "^3.25.0",
-    "@clerk/nextjs": "^7.0.0"
+    "@clerk/nextjs": "^7.0.0",
+    "@vercel/blob": "^2.3.0"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
