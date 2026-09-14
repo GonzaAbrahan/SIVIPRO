@@ -3,8 +3,8 @@ import {useEffect,useMemo,useState} from "react";
 import {SignInButton,UserButton,useAuth,useUser} from "@clerk/nextjs";
 import ProducersPanel from "../components/producers-panel";
 
-type Section="Dashboard"|"Cooperativa"|"Productores"|"Fincas"|"Recepción INV"|"Insumos"|"Liquidaciones"|"Importación"|"Auditoría"|"Administración";
-const nav:Section[]=["Dashboard","Cooperativa","Productores","Fincas","Recepción INV","Insumos","Liquidaciones","Importación","Auditoría","Administración"];
+type Section="Mi cuenta"|"Dashboard"|"Cooperativa"|"Productores"|"Fincas"|"Recepción INV"|"Insumos"|"Liquidaciones"|"Importación"|"Auditoría"|"Administración";
+const nav:Section[]=["Mi cuenta","Dashboard","Cooperativa","Productores","Fincas","Recepción INV","Insumos","Liquidaciones","Importación","Auditoría","Administración"];
 const supplies=[["NUT-001","Nutrición","Fertilizante nitrogenado","kg"],["NUT-002","Nutrición","Fertilizante fosfatado MAP","kg"],["NUT-003","Nutrición","Sulfato de potasio","kg"],["FIT-001","Sanidad vegetal","Azufre agrícola","kg"],["FIT-002","Sanidad vegetal","Fungicida cúprico autorizado","kg"],["MIP-001","Manejo integrado","Difusores de feromonas","unidad"],["RIE-001","Riego","Manguera de goteo","metro"],["VIÑ-001","Viñedo","Alambre galvanizado","rollo"],["SEG-001","Seguridad","Elementos de protección personal","kit"]];
 const wines=[
  {id:"mag-malbec",brand:"Finca Magnolia",name:"Magnolia Negra Reserva Malbec",pack:"Caja x6 · 750 ml",kind:"Tintos",tone:"#421923",image:"https://images.unsplash.com/photo-1510812431401-41d2bd2722f3?auto=format&fit=crop&w=900&q=80"},
@@ -19,14 +19,14 @@ export default function SiviproApp(){
  const {user}=useUser();
  const [role,setRole]=useState<string|null>(null);
  const [section,setSection]=useState<Section>("Cooperativa"),[modal,setModal]=useState<string|null>(null),[gross,setGross]=useState(0),[tare,setTare]=useState(0),[search,setSearch]=useState(""),[wineFilter,setWineFilter]=useState("Todos"),[cart,setCart]=useState<string[]>([]);
- useEffect(()=>{if(!isSignedIn){setRole(null);return;}fetch("/api/me",{method:"POST"}).then(r=>r.ok?r.json():Promise.reject()).then(data=>setRole(data.usuario.rol)).catch(()=>setRole(null));},[isSignedIn]);
+ useEffect(()=>{if(!isSignedIn){setRole(null);return;}fetch("/api/me",{method:"POST"}).then(r=>r.ok?r.json():Promise.reject()).then(data=>{setRole(data.usuario.rol);if(data.usuario.rol==="socio")setSection("Mi cuenta")}).catch(()=>setRole(null));},[isSignedIn]);
  const permissions:Record<string,Section[]>={
   administrador:nav,
   bascula:["Dashboard","Cooperativa","Productores","Fincas","Recepción INV"],
-  tecnico:["Dashboard","Cooperativa","Productores","Fincas","Insumos","Tienda"],
-  tesoreria:["Dashboard","Cooperativa","Productores","Liquidaciones","Tienda"],
+  tecnico:["Dashboard","Cooperativa","Productores","Fincas","Insumos"],
+  tesoreria:["Dashboard","Cooperativa","Productores","Liquidaciones"],
   consejo:["Dashboard","Cooperativa","Productores","Fincas","Recepción INV","Insumos","Liquidaciones","Auditoría"],
-  socio:["Cooperativa","Liquidaciones","Tienda"]
+  socio:["Mi cuenta","Liquidaciones"]
  };
  const allowedSections=role?permissions[role]||["Cooperativa"]:["Cooperativa"];
  const net=Math.max(0,gross-tare);
@@ -35,6 +35,7 @@ export default function SiviproApp(){
  const go=(s:Section)=>{setSection(s);setSearch("");};
  const addWine=(id:string)=>setCart(c=>[...c,id]);
  return <div className="app"><aside><div className="brand"><i>SV</i><div><b>SIVIPRO</b><span>Gestión vitivinícola</span></div></div><nav>{nav.filter(x=>allowedSections.includes(x)).map(x=><button className={section===x?"active":""} onClick={()=>go(x)} key={x}><span>{x.slice(0,2).toUpperCase()}</span>{x}</button>)}</nav><div className="campaign"><small>CAMPAÑA ACTIVA</small><b>2026 / 2027</b><span>Cooperativa Productores de Junín</span></div></aside><div className="workspace"><header><div><small>COOPERATIVA PRODUCTORES DE JUNÍN</small><b>{section}</b></div><label><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar en SIVIPRO…"/></label><div className="user">{isLoaded&&isSignedIn?<><UserButton/><span><b>{user?.fullName||user?.primaryEmailAddress?.emailAddress||"Usuario"}</b><small>{role?role[0].toUpperCase()+role.slice(1):"Validando permisos…"}</small></span></>:<SignInButton mode="modal"><button className="primary">Ingresar al sistema</button></SignInButton>}</div></header><main className={section==="Cooperativa"?"publicMain":""}>
+ {section==="Mi cuenta"&&<><div className="producerPortalHero"><div><small>PORTAL DEL PRODUCTOR</small><h1>Mi actividad en la cooperativa</h1><p>Consulta personal y protegida de datos productivos, entregas y movimientos económicos.</p></div><span>Acceso exclusivo del socio</span></div><div className="producerPortalGrid"><article><small>MI FICHA</small><h2>Datos del productor</h2><p>Datos personales, inscripción INV y contacto.</p><b>Pendiente de vinculación</b></article><article><small>FINCAS</small><h2>Mis establecimientos</h2><p>Fincas, parcelas, superficies y ubicación.</p><b>Sin datos migrados</b></article><article><small>ENTREGAS</small><h2>Recepciones de uva</h2><p>Vales, variedades, pesadas y comprobantes.</p><b>Sin datos migrados</b></article><article><small>CUENTA CORRIENTE</small><h2>Movimientos y saldo</h2><p>Insumos, anticipos, ajustes y liquidaciones.</p><b>Sin movimientos</b></article></div><div className="notice"><b>Privacidad del socio</b><span>Esta cuenta solo mostrará información del productor vinculado por la administración. Nunca se habilitarán consultas sobre otros socios.</span></div></>}
  {section==="Dashboard"&&<><div className="hero"><div><small>SISTEMA INTEGRAL VITIVINÍCOLA</small><h1>Gestión centralizada de la cooperativa</h1><p>Productores, fincas, recepción, insumos, liquidaciones y canal comercial en una plataforma.</p></div><span>Preparado para datos reales</span></div><div className="metrics"><article><span>Productores activos</span><b>0</b><small>Padrón pendiente de importación</small></article><article><span>Fincas registradas</span><b>0</b><small>Se vinculan con cada productor</small></article><article><span>Uva recibida</span><b>0 kg</b><small>Campaña 2026/2027</small></article><article><span>Pedidos tienda</span><b>0</b><small>Canal comercial preparado</small></article></div><div className="grid2"><section className="panel"><h2>Estado de implementación</h2>{[["PostgreSQL y modelo de datos","Listo"],["GitHub y despliegue automático","Listo"],["Recepción según formulario INV","Listo"],["Sitio institucional y tienda","Listo"],["Padrón real de productores","Pendiente"]].map(x=><div className="check" key={x[0]}><i className={x[1]==="Listo"?"ok":"wait"}>✓</i><span>{x[0]}</span><b>{x[1]}</b></div>)}</section><section className="panel"><h2>Próxima puesta en marcha</h2>{[["1","Importar padrón oficial"],["2","Verificar fincas y parcelas"],["3","Cargar precios y stock comercial"],["4","Asignar usuarios y roles"]].map(x=><div className="next" key={x[0]}><b>{x[0]}</b><span>{x[1]}</span></div>)}</section></div></>}
 
  {section==="Cooperativa"&&<div className="institutional">
