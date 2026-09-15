@@ -1,3 +1,4 @@
+import {api} from "@/lib/api";
 import {inArray} from "drizzle-orm";
 import {NextResponse} from "next/server";
 import {z} from "zod";
@@ -16,7 +17,7 @@ const orderSchema=z.object({
  items:z.array(z.object({productoId:z.string().uuid(),cantidad:z.number().int().min(1).max(99)})).min(1).max(40)
 });
 
-export async function POST(request:Request){
+async function handlePOST(request:Request){
  try{
   const parsed=orderSchema.safeParse(await request.json());
   if(!parsed.success)return NextResponse.json({error:"Datos del pedido inválidos.",detalles:parsed.error.flatten()},{status:400});
@@ -47,7 +48,10 @@ export async function POST(request:Request){
   });
   return NextResponse.json({pedido:created},{status:201});
  }catch(error){
-  console.error("tienda_pedidos_post_error",error);
+  console.error("tienda_pedidos_post_error");
   return NextResponse.json({error:"No fue posible crear el pedido."},{status:500});
  }
 }
+
+
+export const POST=api(handlePOST);

@@ -1,3 +1,4 @@
+import {api} from "@/lib/api";
 import {eq} from "drizzle-orm";
 import {z} from "zod";
 import {getDb} from "@/lib/db";
@@ -17,7 +18,7 @@ const changes=z.object({
  estado:z.enum(["activo","inactivo"]).optional()
 }).refine(value=>Object.keys(value).length>0,"No hay cambios");
 
-export async function PATCH(req:Request,{params}:{params:Promise<{id:string}>}){
+async function handlePATCH(req:Request,{params}:{params:Promise<{id:string}>}){
  const access=await requireRoles(["administrador","tecnico"]);
  if(!access.ok)return Response.json({error:access.error},{status:access.status});
  try{
@@ -26,19 +27,15 @@ export async function PATCH(req:Request,{params}:{params:Promise<{id:string}>}){
   const db=getDb();
   const [before]=await db.select().from(productores).where(eq(productores.id,id)).limit(1);
   if(!before)return Response.json({error:"Productor no encontrado"},{status:404});
-  const [updated]=await db.update(productores).set({...data,actualizadoEn:new Date()}).where(eq(productores.id,id)).returning();
-  await db.insert(auditoria).values({
-   usuarioId:access.usuario.proveedorId,entidad:"productores",entidadId:updated.id,
-   accion:data.estado==="inactivo"?"baja_logica":"modificacion",antes:before,despues:updated
-  });
+  const [[updated]]=await db.batch([db.update(productores).set({...data,actualizadoEn:new Date()}).where(eq(productores.id,id)).returning(),db.insert(auditoria).values({usuarioId:access.usuario.proveedorId,entidad:"productores",entidadId:id,accion:data.estado==="inactivo"?"baja_logica":"modificacion",antes:before,despues:data})]);
   return Response.json(updated);
  }catch(error){
-  console.error("[productores] update failed",error);
+  console.error("[productores] update failed");
   return Response.json({error:"No se pudo actualizar el productor"},{status:400});
  }
 }
 
-export async function DELETE(_req:Request,{params}:{params:Promise<{id:string}>}){
+async function handleDELETE(_req:Request,{params}:{params:Promise<{id:string}>}){
  const access=await requireRoles(["administrador"]);
  if(!access.ok)return Response.json({error:access.error},{status:access.status});
  const {id}=await params;
@@ -46,7 +43,10 @@ export async function DELETE(_req:Request,{params}:{params:Promise<{id:string}>}
  const [before]=await db.select().from(productores).where(eq(productores.id,id)).limit(1);
  if(!before)return Response.json({error:"Productor no encontrado"},{status:404});
  if(before.estado==="inactivo")return Response.json(before);
- const [updated]=await db.update(productores).set({estado:"inactivo",actualizadoEn:new Date()}).where(eq(productores.id,id)).returning();
- await db.insert(auditoria).values({usuarioId:access.usuario.proveedorId,entidad:"productores",entidadId:updated.id,accion:"baja_logica",antes:before,despues:updated});
+ const [[updated]]=await db.batch([db.update(productores).set({estado:"inactivo",actualizadoEn:new Date()}).where(eq(productores.id,id)).returning(),db.insert(auditoria).values({usuarioId:access.usuario.proveedorId,entidad:"productores",entidadId:id,accion:"baja_logica",antes:before,despues:{estado:"inactivo"}})]);
  return Response.json(updated);
 }
+
+
+export const PATCH=api(handlePATCH);
+export const DELETE=api(handleDELETE);

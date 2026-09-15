@@ -6,6 +6,10 @@ import FarmsPanel from "../components/farms-panel";
 import ReceiptsPanel from "../components/receipts-panel";
 import DashboardPanel from "../components/dashboard-panel";
 import ProducerPortal from "../components/producer-portal";
+import SettlementsPanel from "../components/settlements-panel";
+import ImportPanel from "../components/import-panel";
+import SuppliesPanel from "../components/supplies-panel";
+import AuditPanel from "../components/audit-panel";
 import UsersPanel from "../components/users-panel";
 
 type Section="Mi cuenta"|"Dashboard"|"Cooperativa"|"Productores"|"Fincas"|"Recepción INV"|"Insumos"|"Liquidaciones"|"Importación"|"Auditoría"|"Administración";
@@ -22,9 +26,10 @@ function Title({title,text,action,onClick}:{title:string;text:string;action?:str
 export default function SiviproApp(){
  const {isLoaded,isSignedIn}=useAuth();
  const {user}=useUser();
+ const [accessError,setAccessError]=useState("");
  const [role,setRole]=useState<string|null>(null);
  const [section,setSection]=useState<Section>("Dashboard"),[modal,setModal]=useState<string|null>(null),[gross,setGross]=useState(0),[tare,setTare]=useState(0),[search,setSearch]=useState(""),[wineFilter,setWineFilter]=useState("Todos"),[cart,setCart]=useState<string[]>([]);
- useEffect(()=>{if(!isSignedIn){setRole(null);return;}fetch("/api/me",{method:"POST"}).then(r=>r.ok?r.json():Promise.reject()).then(data=>{setRole(data.usuario.rol);if(data.usuario.rol==="socio")setSection("Mi cuenta")}).catch(()=>setRole(null));},[isSignedIn]);
+ useEffect(()=>{let active=true;setRole(null);setAccessError("");if(!isSignedIn)return;fetch("/api/me",{method:"POST"}).then(async r=>{const data=await r.json();if(!r.ok)throw Error(data.error||"No se pudo verificar el acceso");return data}).then(data=>{if(active){setRole(data.usuario.rol);setSection(data.usuario.rol==="socio"?"Mi cuenta":"Dashboard")}}).catch(error=>{if(active)setAccessError(error.message)});return()=>{active=false}},[isSignedIn,user?.id]);
  const permissions:Record<string,Section[]>={
   administrador:nav,
   bascula:["Dashboard","Productores","Fincas","Recepción INV"],
@@ -34,12 +39,15 @@ export default function SiviproApp(){
   socio:["Mi cuenta","Liquidaciones"]
  };
  const allowedSections=role?permissions[role]||[]:[];
- const visibleNavigation=role==="socio"?(["Mi cuenta"] as Section[]):nav.filter(x=>allowedSections.includes(x));
+ const visibleNavigation=role==="socio"?(["Mi cuenta","Liquidaciones"] as Section[]):nav.filter(x=>allowedSections.includes(x));
  const net=Math.max(0,gross-tare);
  const visibleSupplies=useMemo(()=>supplies.filter(x=>x.join(" ").toLowerCase().includes(search.toLowerCase())),[search]);
  const visibleWines=useMemo(()=>wines.filter(w=>(wineFilter==="Todos"||w.kind===wineFilter)&&(`${w.brand} ${w.name}`.toLowerCase().includes(search.toLowerCase()))),[wineFilter,search]);
  const go=(s:Section)=>{setSection(s);setSearch("");};
  const addWine=(id:string)=>setCart(c=>[...c,id]);
+ if(!isLoaded)return <main className="panel"><p>Cargando acceso…</p></main>;
+ if(!isSignedIn)return <main className="panel"><h1>Ingresar a SIVIPRO</h1><SignInButton mode="modal"><button className="primary">Ingresar</button></SignInButton></main>;
+ if(!role)return <main className="panel"><UserButton/><h1>Acceso a SIVIPRO</h1><p role="status">{accessError||"Verificando permisos…"}</p>{accessError&&<button onClick={()=>window.location.reload()}>Reintentar</button>}</main>;
  return <div className="app"><aside><div className="brand"><i>SV</i><div><b>SIVIPRO</b><span>Gestión vitivinícola</span></div></div><nav>{visibleNavigation.map(x=><button className={section===x?"active":""} onClick={()=>go(x)} key={x}><span>{x.slice(0,2).toUpperCase()}</span>{x}</button>)}</nav><div className="campaign"><small>CAMPAÑA ACTIVA</small><b>2026 / 2027</b><span>Cooperativa Productores de Junín</span></div></aside><div className="workspace"><header><div><small>COOPERATIVA PRODUCTORES DE JUNÍN</small><b>{section}</b></div><label><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar en SIVIPRO…"/></label><div className="user">{isLoaded&&isSignedIn?<><UserButton/><span><b>{user?.fullName||user?.primaryEmailAddress?.emailAddress||"Usuario"}</b><small>{role?role[0].toUpperCase()+role.slice(1):"Validando permisos…"}</small></span></>:<SignInButton mode="modal"><button className="primary">Ingresar al sistema</button></SignInButton>}</div></header><main className={section==="Cooperativa"?"publicMain":""}>
  {section==="Mi cuenta"&&<ProducerPortal/>}
  {section==="Dashboard"&&<DashboardPanel/>}
@@ -63,11 +71,12 @@ export default function SiviproApp(){
  {section==="Productores"&&<ProducersPanel role={role}/>}
  {section==="Fincas"&&<FarmsPanel role={role}/>}
  {section==="Recepción INV"&&<ReceiptsPanel role={role}/>}
- {section==="Insumos"&&<><Title title="Catálogo de insumos" text="Inventario, lotes, vencimientos, precios y retiros de socios." action="Agregar insumo" onClick={()=>setModal("insumo")}/><div className="notice"><b>Control técnico</b><span>Los fitosanitarios deben verificarse contra el registro vigente de SENASA antes de habilitar entregas.</span></div><section className="panel tablePanel"><div className="tools"><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar insumo…"/></div><table><thead><tr><th>Código</th><th>Categoría</th><th>Descripción</th><th>Unidad</th><th>Stock</th><th>Estado</th></tr></thead><tbody>{visibleSupplies.map(x=><tr key={x[0]}>{x.map(v=><td key={v}>{v}</td>)}<td>0</td><td><span className="pending">Completar</span></td></tr>)}</tbody></table></section></>}
- {section==="Liquidaciones"&&<><Title title="Liquidaciones de socios" text="Entregas, bonificaciones, insumos, anticipos, retenciones y saldo final." action="Nueva liquidación"/><section className="panel"><Empty title="Sin liquidaciones generadas" text="El módulo se activará después de importar productores y validar las recepciones de la campaña."/></section></>}
+ {section==="Insumos"&&<SuppliesPanel role={role}/>}
+ {section==="Liquidaciones"&&<SettlementsPanel role={role}/>}
 
- {section==="Importación"&&<><Title title="Centro de importación" text="Carga controlada de padrón, fincas, recepciones e insumos."/><div className="importGrid">{[["Productores","CSV o Excel","Socio, nombre, CUIT, INV y contacto"],["Fincas","CSV o Excel","Productor, ubicación, superficie y cultivos"],["Recepciones","CSV o Excel","Vale, oblea, pesaje, variedad y fecha"],["Insumos","CSV o Excel","Código, lote, stock, precio y vencimiento"]].map(x=><section className="upload" key={x[0]}><small>{x[1]}</small><h3>{x[0]}</h3><p>{x[2]}</p><input type="file" accept=".csv,.xlsx,.xls"/><button>Validar archivo</button></section>)}</div><div className="notice"><b>Importación segura</b><span>Ningún archivo modifica la base hasta superar la validación y recibir confirmación del administrador.</span></div></>}
- {section==="Auditoría"&&<><Title title="Historial de cambios" text="Registro de altas, modificaciones, bajas y operaciones por usuario."/><section className="panel tablePanel"><table><thead><tr><th>Fecha y hora</th><th>Usuario</th><th>Módulo</th><th>Acción</th><th>Registro</th></tr></thead><tbody><tr><td colSpan={5}><Empty title="Sin actividad registrada" text="Los eventos aparecerán cuando comience la operación con usuarios reales."/></td></tr></tbody></table></section></>}
+ {section==="Importación"&&<ImportPanel/>}
+ {section==="Auditoría"&&<AuditPanel/>}
+
  {section==="Administración"&&<UsersPanel/>}
  </main></div>
  {modal&&<div className="overlay" onMouseDown={e=>e.target===e.currentTarget&&setModal(null)}><div className="dialog"><div className="dialogHead"><div><small>{modal==="pedido"?"TIENDA ONLINE":"NUEVO REGISTRO"}</small><h2>{modal==="recepcion"?"Declaración jurada de ingreso de uva":modal==="pedido"?"Datos para completar el pedido":modal[0].toUpperCase()+modal.slice(1)}</h2></div><button onClick={()=>setModal(null)}>×</button></div>{modal==="recepcion"?<form className="form"><h3>Productor y origen</h3><div className="fields"><label>Productor<select required><option value="">Seleccionar productor</option></select></label><label>Finca / parcela<select required><option value="">Seleccionar finca</option></select></label><label>Oblea INV<input required/></label><label>Número de vale<input required/></label><label>Fecha y hora<input type="datetime-local" required/></label><label>Variedad<input required/></label><label>Código de variedad<input/></label><label>Uva orgánica<select><option>No</option><option>Sí</option></select></label></div><h3>Pesada</h3><div className="fields"><label>Peso bruto (kg)<input type="number" value={gross||""} onChange={e=>setGross(Number(e.target.value))}/></label><label>Tara (kg)<input type="number" value={tare||""} onChange={e=>setTare(Number(e.target.value))}/></label><label>Tenor de azúcar (g/l)<input type="number"/></label><output><span>Peso neto</span><b>{net.toLocaleString("es-AR")} kg</b></output></div><h3>Vehículo y comercialización</h3><div className="fields"><label>Patente<input/></label><label>Modelo / año<input/></label><label>Conductor<input/></label><label>CUIL del conductor<input/></label><label>Tipo de cosecha<select><option>Manual</option><option>Mecánica</option></select></label><label>Modalidad<select><option>Propia</option><option>Adquirida</option><option>Tercero</option></select></label></div><label>Observaciones<textarea rows={3}/></label><label className="file">Fotografía o PDF del comprobante<input type="file" accept="image/*,.pdf"/></label><div className="dialogActions"><button type="button" onClick={()=>setModal(null)}>Cancelar</button><button type="submit" className="primary" disabled={net<=0}>Guardar recepción</button></div></form>:modal==="pedido"?<form className="form"><div className="fields"><label>Nombre y apellido<input required/></label><label>Correo electrónico<input type="email" required/></label><label>Teléfono<input required/></label><label>Localidad<input required/></label></div><label>Observaciones del pedido<textarea rows={3}/></label><div className="notice"><b>Modo presentación</b><span>El pedido no se enviará ni cobrará hasta configurar la operación comercial y Mercado Pago.</span></div><div className="dialogActions"><button type="button" onClick={()=>setModal(null)}>Cancelar</button><button type="button" className="primary">Preparar solicitud</button></div></form>:<form className="form"><div className="fields"><label>Código / identificación<input required/></label><label>Nombre o descripción<input required/></label><label>Estado<select><option>Activo</option><option>Inactivo</option></select></label><label>Observaciones<input/></label></div><div className="dialogActions"><button type="button" onClick={()=>setModal(null)}>Cancelar</button><button className="primary">Guardar</button></div></form>}</div></div>}

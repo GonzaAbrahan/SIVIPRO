@@ -1,4 +1,5 @@
 "use client";
+import {safeFetch as fetch} from "@/lib/browser-api";
 import {FormEvent,useCallback,useEffect,useState} from "react";
 type Producer={id:string;nombre:string;cuit:string;estado:string};
 type Farm={id:string;productorId:string;productor:string;codigo:string;nombre:string;domicilio:string|null;distrito:string|null;departamento:string|null;provincia:string|null;superficieTotal:string|null;superficieVid:string|null;superficieFrutales:string|null;riego:string|null;estado:string};

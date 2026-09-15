@@ -1,4 +1,5 @@
 "use client";
+import {safeFetch as fetch} from "@/lib/browser-api";
 import {FormEvent,useCallback,useEffect,useState} from "react";
 
 type Producer={
@@ -70,3 +71,4 @@ export default function ProducersPanel({role}:{role:string|null}){
    </form></div></div>}
  </>;
 }
+

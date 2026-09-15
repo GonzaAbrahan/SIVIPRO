@@ -1,35 +1,24 @@
-import {currentUser} from "@clerk/nextjs/server";
-import {eq} from "drizzle-orm";
-import {getDb} from "@/lib/db";
-import {usuarios} from "@/lib/schema";
-
-export const runtime="nodejs";
-
-export async function POST(){
- const identity=await currentUser();
- if(!identity)return Response.json({error:"No autorizado"},{status:401});
- const email=identity.primaryEmailAddress?.emailAddress;
- if(!email)return Response.json({error:"El usuario no tiene un correo verificado"},{status:400});
- const db=getDb();
- const [existing]=await db.select().from(usuarios).where(eq(usuarios.proveedorId,identity.id)).limit(1);
- if(existing){
-  const [updated]=await db.update(usuarios).set({
-   email,
-   nombre:identity.fullName||identity.firstName||email,
-   ultimoAcceso:new Date(),
-   actualizadoEn:new Date()
-  }).where(eq(usuarios.id,existing.id)).returning();
-  if(!updated.activo)return Response.json({error:"Usuario inactivo"},{status:403});
-  return Response.json({usuario:{id:updated.id,nombre:updated.nombre,email:updated.email,rol:updated.rol}});
- }
- const [first]=await db.select({id:usuarios.id}).from(usuarios).limit(1);
- const rol=first?"socio":"administrador";
- const [created]=await db.insert(usuarios).values({
-  proveedorId:identity.id,
-  email,
-  nombre:identity.fullName||identity.firstName||email,
-  rol,
-  ultimoAcceso:new Date()
- }).returning();
- return Response.json({usuario:{id:created.id,nombre:created.nombre,email:created.email,rol:created.rol}},{status:201});
-}
+import {withinLimit} from "@/lib/rate-limit";
+import {currentUser} from '@clerk/nextjs/server';
+import {eq} from 'drizzle-orm';
+import {getDb} from '@/lib/db';
+import {usuarios} from '@/lib/schema';
+import {registrationPolicy} from '@/lib/identity-policy.mjs';
+import {api} from '@/lib/api';
+export const runtime = 'nodejs';
+export const POST = api(async () => {
+  const identity = await currentUser();
+  if (!identity) return Response.json({error: 'No autorizado'}, {status: 401});
+  if(!await withinLimit(identity.id))return Response.json({error:'Demasiadas solicitudes. Esperá un minuto.'},{status:429});
+  const policy = registrationPolicy(identity, process.env.BOOTSTRAP_ADMIN_USER_ID);
+  if (!policy) return Response.json({error: 'Verificá tu correo electrónico para continuar.'}, {status: 403});
+  const db = getDb();
+  // Concurrent first requests cannot elevate arbitrary users or insert duplicate identities.
+  await db.insert(usuarios).values({proveedorId: identity.id, email: policy.email,
+    nombre: identity.fullName || identity.firstName || policy.email,
+    rol: policy.rol, activo: policy.activo}).onConflictDoNothing();
+  const [account] = await db.select().from(usuarios).where(eq(usuarios.proveedorId, identity.id)).limit(1);
+  if (!account || !account.activo) return Response.json({error: 'Tu cuenta está pendiente de habilitación por Administración.'}, {status: 403});
+  await db.update(usuarios).set({ultimoAcceso: new Date()}).where(eq(usuarios.id, account.id));
+  return Response.json({usuario: {id: account.id, nombre: account.nombre, email: account.email, rol: account.rol}});
+});

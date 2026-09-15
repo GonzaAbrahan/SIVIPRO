@@ -1,0 +1,8 @@
+"use client";
+import {useEffect,useState} from 'react';
+type Event={id:string;usuarioId:string;entidad:string;entidadId:string;accion:string;creadoEn:string};
+export default function AuditPanel(){
+ const [page,setPage]=useState(1),[rows,setRows]=useState<Event[]>([]),[more,setMore]=useState(false),[error,setError]=useState(''),[loading,setLoading]=useState(true);
+ useEffect(()=>{const controller=new AbortController();setLoading(true);setError('');fetch(`/api/auditoria?page=${page}`,{cache:'no-store',signal:controller.signal}).then(async r=>{const data=await r.json();if(!r.ok)throw Error(data.error||'No se pudo consultar el historial');setRows(data.rows);setMore(data.hasMore)}).catch(e=>{if(e.name!=='AbortError')setError(e.message)}).finally(()=>{if(!controller.signal.aborted)setLoading(false)});return()=>controller.abort()},[page]);
+ return <><div className="title"><div><h1>Historial de cambios</h1><p>Operaciones registradas por usuario.</p></div></div>{error&&<p role="alert">{error}</p>}<section className="panel tablePanel"><table><thead><tr><th>Fecha</th><th>Usuario</th><th>Módulo</th><th>Acción</th><th>Registro</th></tr></thead><tbody>{loading?<tr><td colSpan={5}>Cargando…</td></tr>:rows.map(r=><tr key={r.id}><td>{new Date(r.creadoEn).toLocaleString('es-AR',{timeZone:'America/Argentina/Mendoza'})}</td><td>{r.usuarioId}</td><td>{r.entidad}</td><td>{r.accion}</td><td>{r.entidadId}</td></tr>)}{!loading&&!error&&!rows.length&&<tr><td colSpan={5}>Sin operaciones registradas.</td></tr>}</tbody></table><div className="tools"><button disabled={page===1||loading} onClick={()=>setPage(p=>p-1)}>Anterior</button><span>Página {page}</span><button disabled={!more||loading} onClick={()=>setPage(p=>p+1)}>Siguiente</button></div></section></>;
+}

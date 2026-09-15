@@ -1,4 +1,5 @@
 "use client";
+import {safeFetch as fetch} from "@/lib/browser-api";
 import {useEffect,useState} from "react";
 type Stats={productores:number;fincas:number;recepciones:number;kilos:number;documentos:number;ultimasRecepciones:Array<{id:string;fechaHora:string;productor:string;variedad:string;pesoNeto:number;numeroVale:string}>};
 export default function DashboardPanel(){

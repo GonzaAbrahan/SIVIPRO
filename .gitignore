@@ -8,3 +8,8 @@ dist/
 .sites-runtime/
 *.tar.gz
 .DS_Store
+
+
+.env.*
+!.env.example
+*.tsbuildinfo
