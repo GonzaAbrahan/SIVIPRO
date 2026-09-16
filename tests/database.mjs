@@ -1,7 +1,8 @@
 import {PGlite} from '@electric-sql/pglite';
 import fs from 'node:fs/promises';
 import assert from 'node:assert/strict';
-const root=new URL('../',import.meta.url).pathname.replace(/\/$/,'');
+import {fileURLToPath} from 'node:url';
+const root=fileURLToPath(new URL('../',import.meta.url)).replace(/[\\/]$/,'');
 const db=new PGlite();
 for(const f of (await fs.readdir(root+'/drizzle')).filter(f=>f.endsWith('.sql')).sort())for(const statement of (await fs.readFile(root+'/drizzle/'+f,'utf8')).split('--> statement-breakpoint'))if(statement.trim())await db.exec(statement);
 let passed=0;
