@@ -1,4 +1,5 @@
 "use client";
+import {safeFetch as fetch} from "@/lib/browser-api";
 import {useEffect,useState} from "react";
 type Data={productor:{numeroSocio:string|null;nombre:string;cuit:string;inv:string|null;telefono:string|null;email:string|null;domicilio:string|null};fincas:Array<{id:string;codigo:string;nombre:string;distrito:string|null;departamento:string|null;superficieTotal:string|null;superficieVid:string|null;riego:string|null}>;recepciones:Array<{id:string;fechaHora:string;numeroVale:string;oblea:string|null;variedad:string;pesoNeto:number;tenorAzucar:string|null}>;documentos:Array<{id:string;recepcionId:string|null;nombre:string;tipoMime:string|null}>;resumen:{fincas:number;recepciones:number;kilos:number;documentos:number}};
 export default function ProducerPortal(){

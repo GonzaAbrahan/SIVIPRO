@@ -1,16 +1,19 @@
 # SIVIPRO
 
-Sistema Integral Vitivinícola de Productores para la Cooperativa de Productores de Junín.
+Sistema administrativo vitivinícola y portal privado de productores. Web institucional conservada.
 
-## Seguridad de datos
+## Desarrollo
 
-El repositorio no contiene productores, CUIT, fincas ni recepciones reales. La información operativa se almacenará en PostgreSQL mediante variables de entorno seguras.
+Instalar con `npm ci`, configurar las variables de `.env.example` fuera del repositorio y ejecutar `npm run dev`.
 
-## Arquitectura objetivo
+## Validación
 
-- Next.js App Router
-- PostgreSQL administrado
-- Drizzle ORM
-- Vercel Blob para comprobantes
-- Autenticación y roles
-- Despliegue en Vercel
+- `npm test`
+- `npm run test:db` (base PostgreSQL aislada, sin datos reales)
+- `npm run build`
+
+## Base de datos y producción
+
+Aplicar explícitamente `npm run db:migrate` en la base del entorno correcto. Los builds no modifican la estructura de datos. Vercel verifica configuración mínima antes de compilar producción.
+
+Ver [auditoría y requisitos de entrega](docs/AUDITORIA-Y-ENTREGA.md) para el alcance real, pruebas y pendientes de activación. No usar una base de producción para pruebas.

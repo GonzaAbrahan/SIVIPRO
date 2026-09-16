@@ -43,6 +43,13 @@
       "when": 1789409300000,
       "tag": "0005_usuario_productor",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1789473600000,
+      "tag": "0006_operaciones",
+      "breakpoints": true
     }
   ]
 }
