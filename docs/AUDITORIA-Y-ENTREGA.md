@@ -62,3 +62,13 @@ La comprobación de firma de un archivo no equivale a análisis antimalware. El 
 9. Revisar configuración de dominios, alertas, backups, retención de documentos y permisos de Vercel/Neon/Clerk. La tienda pública existente queda fuera de la validación funcional de los nuevos módulos administrativos.
 
 No es correcto afirmar todavía que «solo falta migrar los datos»: resta la activación y validación real del entorno, y el mapeo de los datos del sistema de origen.
+
+## Continuación del 16 de septiembre
+
+Se reemplazó el migrador HTTP que ejecutaba sentencias y registraba el historial por separado. Cada migración ahora se ejecuta junto a su registro en una transacción, y las migraciones anteriores confirmadas no se repiten ante un fallo posterior. La incorporación idempotente de un valor de enum se confirma antes de utilizarlo, como exige PostgreSQL; si falla el resto, ese valor agregado puede permanecer y se reutiliza al reintentar. El script carga `.env.local` sin imprimir sus valores. No ejecutar operadores de migración en paralelo.
+
+Se agregaron nueve pruebas de permisos y acceso a documentos ejecutando las funciones reales con proveedores simulados, y dos pruebas de instalación/rollback usando PostgreSQL aislado. Total: 19 pruebas con `npm test` y 12 con `npm run test:db`. Esto no sustituye pruebas con cuentas reales de Clerk.
+
+El control previo de producción también exige que el historial de migraciones alcance la versión esperada, no solo que existan algunas tablas.
+
+La vista previa anterior compiló en Vercel. La comprobación remota inicial devolvió HTTP 500; al retomar, esos logs ya no estaban disponibles y las consultas posteriores quedaron en la redirección de protección de Vercel. No se determinó aún la causa. La revisión automática bloqueó la navegación mediante enlace temporal de acceso a la vista previa; no se eludió el bloqueo y la validación de navegador queda pendiente de aprobación para ese mecanismo.
