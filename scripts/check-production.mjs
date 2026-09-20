@@ -19,6 +19,8 @@ try{
  const [migrated]=await sql`SELECT max(created_at)::text AS latest FROM drizzle.__drizzle_migrations`;
  if(Number(migrated.latest||0)<expected)throw Error();
  const [admins]=await sql`SELECT count(*)::integer AS total FROM usuarios WHERE rol='administrador' AND activo`;
- if(!admins.total&&!process.env.BOOTSTRAP_ADMIN_USER_ID){console.error('Falta designar al administrador inicial mediante BOOTSTRAP_ADMIN_USER_ID.');process.exit(1)}
+ if(!admins.total&&!process.env.BOOTSTRAP_ADMIN_USER_ID&&!process.env.BOOTSTRAP_ADMIN_EMAIL){
+  console.error('Falta designar al administrador inicial mediante BOOTSTRAP_ADMIN_USER_ID o BOOTSTRAP_ADMIN_EMAIL.');process.exit(1)
+ }
  console.log('Configuración mínima de producción verificada.');
 }catch{console.error('No se pudo verificar la base. Aplicá las migraciones en la base correcta y verificá la conexión antes de publicar.');process.exit(1)}
