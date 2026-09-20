@@ -9,7 +9,7 @@ export const metadata={
 };
 
 export default function Layout({children}:{children:React.ReactNode}){
- return <ClerkProvider>
+ return <ClerkProvider proxyUrl="/__clerk">
   <html lang="es"><body>{children}</body></html>
- </ClerkProvider>
+ </ClerkProvider>;
 }
