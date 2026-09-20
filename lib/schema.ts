@@ -25,3 +25,25 @@ export const importaciones=pgTable("importaciones",{hash:varchar("hash",{length:
 export const liquidaciones=pgTable("liquidaciones",{ id:uuid("id").primaryKey(),productorId:uuid("productor_id").references(()=>productores.id).notNull(),estado:varchar("estado",{length:20}).default("borrador").notNull(), kilos:bigint("kilos",{mode:"number"}).notNull(),precioCentavos:bigint("precio_centavos",{mode:"number"}).notNull(),bonificacionCentavos:bigint("bonificacion_centavos",{mode:"number"}).notNull(),descuentoCentavos:bigint("descuento_centavos",{mode:"number"}).notNull(),totalCentavos:bigint("total_centavos",{mode:"number"}).notNull(), detalle:varchar("detalle",{length:2000}).notNull(),usuarioId:varchar("usuario_id",{length:180}).notNull(),creadoEn:timestamp("creado_en",{withTimezone:true}).defaultNow().notNull(),confirmadoEn:timestamp("confirmado_en",{withTimezone:true}),motivoAnulacion:varchar("motivo_anulacion",{length:1000}) });
 export const liquidacionRecepciones=pgTable("liquidacion_recepciones",{liquidacionId:uuid("liquidacion_id").references(()=>liquidaciones.id).notNull(),recepcionId:uuid("recepcion_id").references(()=>recepciones.id).notNull(),activa:boolean("activa").default(true).notNull()},t=>[primaryKey({columns:[t.liquidacionId,t.recepcionId]})]);
 export const limitesApi=pgTable("limites_api",{usuarioId:varchar("usuario_id",{length:180}).primaryKey(),ventana:timestamp("ventana",{withTimezone:true}).notNull(),solicitudes:integer("solicitudes").notNull()});
+
+export const liquidacionesSia=pgTable("liquidaciones_sia",{
+ id:uuid("id").defaultRandom().primaryKey(),
+ secuencial:varchar("secuencial",{length:30}).notNull().unique(),
+ productorId:uuid("productor_id").references(()=>productores.id),
+ maestro:varchar("maestro",{length:30}).notNull(),
+ detalle:varchar("detalle",{length:250}).notNull(),
+ tipo:varchar("tipo",{length:10}).notNull(),
+ boca:varchar("boca",{length:10}).notNull(),
+ numero:varchar("numero",{length:30}).notNull(),
+ periodo:varchar("periodo",{length:6}).notNull(),
+ cuota:varchar("cuota",{length:20}).notNull(),
+ totalCentavos:bigint("total_centavos",{mode:"number"}).notNull(),
+ ivaCentavos:bigint("iva_centavos",{mode:"number"}).notNull(),
+ netoCentavos:bigint("neto_centavos",{mode:"number"}).notNull(),
+ descuentosCentavos:bigint("descuentos_centavos",{mode:"number"}).notNull(),
+ retencionIvaCentavos:bigint("retencion_iva_centavos",{mode:"number"}).notNull(),
+ gananciasBienesCentavos:bigint("ganancias_bienes_centavos",{mode:"number"}).notNull(),
+ ingresosBrutosCentavos:bigint("ingresos_brutos_centavos",{mode:"number"}).notNull(),
+ otrosDescuentosCentavos:bigint("otros_descuentos_centavos",{mode:"number"}).notNull(),
+ actualizadoEn:timestamp("actualizado_en",{withTimezone:true}).defaultNow().notNull()
+});
