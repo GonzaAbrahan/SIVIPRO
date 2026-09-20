@@ -17,10 +17,21 @@ export const POST = api(async () => {
   );
   if (!policy) return Response.json({error: 'Verificá tu correo electrónico para continuar.'}, {status: 403});
   const db = getDb();
+  const nombre = identity.fullName || identity.firstName || policy.email;
+  // A verified bootstrap administrator may replace the Clerk development ID
+  // already stored for the same email. No other account can claim this row.
+  if (policy.rol === 'administrador' && policy.activo) {
+    await db.update(usuarios).set({
+      proveedorId: identity.id,
+      nombre,
+      rol: 'administrador',
+      activo: true,
+      actualizadoEn: new Date()
+    }).where(eq(usuarios.email, policy.email));
+  }
   // Concurrent first requests cannot elevate arbitrary users or insert duplicate identities.
   await db.insert(usuarios).values({proveedorId: identity.id, email: policy.email,
-    nombre: identity.fullName || identity.firstName || policy.email,
-    rol: policy.rol, activo: policy.activo}).onConflictDoNothing();
+    nombre, rol: policy.rol, activo: policy.activo}).onConflictDoNothing();
   const [account] = await db.select().from(usuarios).where(eq(usuarios.proveedorId, identity.id)).limit(1);
   if (!account || !account.activo) return Response.json({error: 'Tu cuenta está pendiente de habilitación por Administración.'}, {status: 403});
   await db.update(usuarios).set({ultimoAcceso: new Date()}).where(eq(usuarios.id, account.id));
