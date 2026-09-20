@@ -1,5 +1,5 @@
 {
   "framework": "nextjs",
-  "buildCommand": "node scripts/check-production.mjs && next build",
+  "buildCommand": "node scripts/migrate.mjs && node scripts/check-production.mjs && next build",
   "outputDirectory": ".next"
 }
