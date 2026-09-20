@@ -41,7 +41,7 @@ function parseSiaExcel(text:string):Vineyard[]{
  return [...grouped.values()];
 }
 
-type SiaSettlement=Row&{secuencial:string;maestro:string;detalle:string;numero:string;periodo:string;total:number;iva:number;neto:number;descuentos:number;retencionIva:number;gananciasBienes:number;ingresosBrutos:number;otrosDescuentos:number};
+type SiaSettlement=Row&{secuencial:string;maestro:string;detalle:string;tipo:string;boca:string;numero:string;periodo:string;total:number;iva:number;neto:number;descuentos:number;retencionIva:number;gananciasBienes:number;ingresosBrutos:number;otrosDescuentos:number};
 
 async function parseSiaSettlements(file:File):Promise<SiaSettlement[]>{
  const XLSX=await import("xlsx");
