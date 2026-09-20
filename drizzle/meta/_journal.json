@@ -2,54 +2,13 @@
   "version": "7",
   "dialect": "postgresql",
   "entries": [
-    {
-      "idx": 0,
-      "version": "7",
-      "when": 1789389800000,
-      "tag": "0000_inicial",
-      "breakpoints": true
-    },
-    {
-      "idx": 1,
-      "version": "7",
-      "when": 1789390890000,
-      "tag": "0001_tienda",
-      "breakpoints": true
-    },
-    {
-      "idx": 2,
-      "version": "7",
-      "when": 1789391500000,
-      "tag": "0002_usuarios_roles",
-      "breakpoints": true
-    },
-    {
-      "idx": 3,
-      "version": "7",
-      "when": 1789392000000,
-      "tag": "0003_rol_socio",
-      "breakpoints": true
-    },
-    {
-      "idx": 4,
-      "version": "7",
-      "when": 1789408400000,
-      "tag": "0004_catalogo_fecovita",
-      "breakpoints": true
-    },
-    {
-      "idx": 5,
-      "version": "7",
-      "when": 1789409300000,
-      "tag": "0005_usuario_productor",
-      "breakpoints": true
-    },
-    {
-      "idx": 6,
-      "version": "7",
-      "when": 1789473600000,
-      "tag": "0006_operaciones",
-      "breakpoints": true
-    }
+    {"idx":0,"version":"7","when":1789389800000,"tag":"0000_inicial","breakpoints":true},
+    {"idx":1,"version":"7","when":1789390890000,"tag":"0001_tienda","breakpoints":true},
+    {"idx":2,"version":"7","when":1789391500000,"tag":"0002_usuarios_roles","breakpoints":true},
+    {"idx":3,"version":"7","when":1789392000000,"tag":"0003_rol_socio","breakpoints":true},
+    {"idx":4,"version":"7","when":1789408400000,"tag":"0004_catalogo_fecovita","breakpoints":true},
+    {"idx":5,"version":"7","when":1789409300000,"tag":"0005_usuario_productor","breakpoints":true},
+    {"idx":6,"version":"7","when":1789473600000,"tag":"0006_operaciones","breakpoints":true},
+    {"idx":7,"version":"7","when":1789940100000,"tag":"0007_vinedos_sia","breakpoints":true}
   ]
 }
