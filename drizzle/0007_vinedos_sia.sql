@@ -16,7 +16,7 @@ CREATE TABLE IF NOT EXISTS "vinedos" (
   CONSTRAINT "vinedos_productor_id_productores_id_fk"
     FOREIGN KEY ("productor_id") REFERENCES "public"."productores"("id")
 );
-
+--> statement-breakpoint
 CREATE TABLE IF NOT EXISTS "vinedo_variedades" (
   "vinedo_id" uuid NOT NULL,
   "codigo" varchar(30) NOT NULL,
@@ -29,6 +29,7 @@ CREATE TABLE IF NOT EXISTS "vinedo_variedades" (
   CONSTRAINT "vinedo_variedades_vinedo_id_vinedos_id_fk"
     FOREIGN KEY ("vinedo_id") REFERENCES "public"."vinedos"("id") ON DELETE cascade
 );
-
+--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "vinedos_titular_idx" ON "vinedos" ("titular_vinedo");
+--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "vinedos_localidad_idx" ON "vinedos" ("localidad");
