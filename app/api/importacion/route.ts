@@ -4,7 +4,7 @@ import {z} from "zod";
 import {api} from "@/lib/api";
 import {requireRoles} from "@/lib/authz";
 import {getDb} from "@/lib/db";
-import {auditoria,fincas,importaciones,liquidaciones,liquidacionRecepciones,productores,recepciones,vinedos,vinedoVariedades} from "@/lib/schema";
+import {auditoria,fincas,importaciones,liquidaciones,liquidacionesSia,liquidacionRecepciones,productores,recepciones,vinedos,vinedoVariedades} from "@/lib/schema";
 
 const optionalText=(max:number)=>z.string().trim().max(max).optional();
 const producer=z.object({nombre:z.string().trim().min(2).max(180),cuit:z.string().regex(/^\d{11}$/),numeroSocio:optionalText(30),inv:optionalText(40),telefono:optionalText(50),email:z.union([z.string().email().max(180),z.literal("")]).optional(),domicilio:optionalText(1000)}).strict();
@@ -13,14 +13,33 @@ const receipt=z.object({productorId:z.string().uuid(),fincaId:z.string().uuid().
 const variety=z.object({codigo:z.string().trim().min(1).max(30),nombre:z.string().trim().min(1).max(150),hectareasEspalderoAlto:z.coerce.number().min(0),hectareasEspalderoBajo:z.coerce.number().min(0),hectareasParral:z.coerce.number().min(0)}).strict();
 const vineyard=z.object({codigo:z.string().trim().min(1).max(40),empresa:optionalText(180),titularVinedo:z.string().trim().min(2).max(250),titularPago:optionalText(250),domicilio:optionalText(1000),localidad:optionalText(120),superficieTotal:z.coerce.number().min(0),superficieCultivada:z.coerce.number().min(0),activo:z.boolean(),fondoSolidario:z.boolean(),variedades:z.array(variety).min(1).max(80)}).strict();
 const settlement=z.object({productorId:z.string().uuid(),recepciones:z.array(z.string().uuid()).min(1).max(500).refine(items=>new Set(items).size===items.length,"Hay recepciones repetidas"),precioPorKg:z.coerce.number().positive().max(10000),bonificacion:z.coerce.number().min(0).max(10000000),descuento:z.coerce.number().min(0).max(10000000),detalle:z.string().trim().min(10).max(2000)}).strict();
-const payload=z.object({entidad:z.enum(["productores","fincas","recepciones","vinedos","liquidaciones"]),filas:z.array(z.record(z.unknown())).min(1).max(1000),confirmar:z.boolean().default(false)});
+const siaSettlement=z.object({
+ secuencial:z.string().trim().min(1).max(30),
+ maestro:z.string().trim().min(1).max(30),
+ detalle:z.string().trim().min(2).max(250),
+ tipo:z.string().trim().min(1).max(10),
+ boca:z.string().trim().min(1).max(10),
+ numero:z.string().trim().min(1).max(30),
+ periodo:z.string().regex(/^\\d{6}$/),
+ cuota:z.string().trim().min(1).max(20),
+ total:z.coerce.number().finite(),
+ iva:z.coerce.number().finite(),
+ neto:z.coerce.number().finite(),
+ descuentos:z.coerce.number().finite(),
+ retencionIva:z.coerce.number().finite(),
+ gananciasBienes:z.coerce.number().finite(),
+ ingresosBrutos:z.coerce.number().finite(),
+ otrosDescuentos:z.coerce.number().finite()
+}).strict();
+
+const payload=z.object({entidad:z.enum(["productores","fincas","recepciones","vinedos","liquidaciones","liquidaciones_sia"]),filas:z.array(z.record(z.unknown())).min(1).max(1000),confirmar:z.boolean().default(false)});
 
 export const POST=api(async request=>{
  const access=await requireRoles(["administrador"]);if(!access.ok)return Response.json({error:access.error},{status:access.status});
  const parsed=payload.safeParse(await request.json());if(!parsed.success)return Response.json({error:"Archivo vacío, formato incorrecto o más de 1.000 registros."},{status:400});
  const {entidad,filas,confirmar}=parsed.data,db=getDb();
  const errors:string[]=[];
- const records=filas.map((r,i)=>{const schema=entidad==="productores"?producer:entidad==="fincas"?farm:entidad==="recepciones"?receipt:entidad==="liquidaciones"?settlement:vineyard;const result=schema.safeParse(Object.fromEntries(Object.entries(r).filter(([,v])=>v!=="")));if(!result.success){errors.push(`Fila ${i+2}: ${result.error.issues.map(e=>e.path.join(".")+": "+e.message).join("; ")}`);return null;}return result.data;});
+ const records=filas.map((r,i)=>{const schema=entidad==="productores"?producer:entidad==="fincas"?farm:entidad==="recepciones"?receipt:entidad==="liquidaciones"?settlement:entidad==="liquidaciones_sia"?siaSettlement:vineyard;const result=schema.safeParse(Object.fromEntries(Object.entries(r).filter(([,v])=>v!=="")));if(!result.success){errors.push(`Fila ${i+2}: ${result.error.issues.map(e=>e.path.join(".")+": "+e.message).join("; ")}`);return null;}return result.data;});
  if(errors.length)return Response.json({valido:false,errores:errors.slice(0,100)},{status:422});
 
  if(entidad==="vinedos"){
@@ -48,6 +67,41 @@ export const POST=api(async request=>{
   const varietyUpsert=db.insert(vinedoVariedades).values(varietyValues).onConflictDoUpdate({target:[vinedoVariedades.vinedoId,vinedoVariedades.codigo],set:{nombre:sql`excluded.nombre`,hectareasEspalderoAlto:sql`excluded.hectareas_espaldero_alto`,hectareasEspalderoBajo:sql`excluded.hectareas_espaldero_bajo`,hectareasParral:sql`excluded.hectareas_parral`,actualizadoEn:new Date()}});
   await db.batch([vineyardUpsert,varietyUpsert,db.execute(sql`INSERT INTO importaciones(hash,usuario_id,entidad,filas) VALUES(${hash},${access.usuario.proveedorId},${entidad},${vineyardRecords.length})`),db.insert(auditoria).values({usuarioId:access.usuario.proveedorId,entidad:"importaciones",entidadId:crypto.randomUUID(),accion:"importacion",despues:{hash,entidad,filas:vineyardRecords.length,...summary}})]);
   return Response.json({importados:vineyardRecords.length,...summary},{status:201});
+ }
+
+
+ if(entidad==="liquidaciones_sia"){
+  const siaRecords=records as z.infer<typeof siaSettlement>[];
+  const seen=new Set<string>();
+  const warnings:string[]=[];
+  for(const [index,record] of siaRecords.entries()){
+   if(seen.has(record.secuencial))errors.push(`Fila ${index+2}: secuencial duplicado`);
+   seen.add(record.secuencial);
+   if(Math.abs(record.total-record.iva-record.neto)>0.01)warnings.push(`Secuencial ${record.secuencial}: Total no coincide con IVA + Neto.`);
+   const deductions=record.descuentos+record.retencionIva+record.gananciasBienes+record.ingresosBrutos+record.otrosDescuentos;
+   if(Math.abs(record.neto-deductions)>0.01)warnings.push(`Secuencial ${record.secuencial}: Neto no coincide con la suma de descuentos y retenciones.`);
+  }
+  if(errors.length)return Response.json({valido:false,errores:errors.slice(0,100)},{status:422});
+  const [existing,owners]=await Promise.all([
+   db.select({secuencial:liquidacionesSia.secuencial}).from(liquidacionesSia).where(inArray(liquidacionesSia.secuencial,siaRecords.map(row=>row.secuencial))),
+   db.select({id:productores.id,nombre:productores.nombre,estado:productores.estado}).from(productores)
+  ]);
+  const canonical=(value:string)=>value.normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim().split(/\\s+/).filter(Boolean).sort().join(" ");
+  const ownersByName=new Map<string,{id:string;count:number}>();
+  for(const owner of owners.filter(item=>item.estado==="activo")){const key=canonical(owner.nombre);const current=ownersByName.get(key);ownersByName.set(key,{id:owner.id,count:(current?.count||0)+1});}
+  const linked=siaRecords.map(record=>{const match=ownersByName.get(canonical(record.detalle));return {...record,productorId:match?.count===1?match.id:null};});
+  const existingIds=new Set(existing.map(row=>row.secuencial));
+  const summary={cantidad:siaRecords.length,nuevos:siaRecords.filter(row=>!existingIds.has(row.secuencial)).length,actualizados:siaRecords.filter(row=>existingIds.has(row.secuencial)).length,vinculados:linked.filter(row=>row.productorId).length,noVinculados:linked.filter(row=>!row.productorId).length,advertenciasContables:warnings.length};
+  if(!confirmar)return Response.json({valido:true,...summary,advertencias:warnings.slice(0,100)});
+  const cents=(value:number)=>Math.round(value*100);
+  const values=linked.map(row=>({secuencial:row.secuencial,productorId:row.productorId,maestro:row.maestro,detalle:row.detalle,tipo:row.tipo,boca:row.boca,numero:row.numero,periodo:row.periodo,cuota:row.cuota,totalCentavos:cents(row.total),ivaCentavos:cents(row.iva),netoCentavos:cents(row.neto),descuentosCentavos:cents(row.descuentos),retencionIvaCentavos:cents(row.retencionIva),gananciasBienesCentavos:cents(row.gananciasBienes),ingresosBrutosCentavos:cents(row.ingresosBrutos),otrosDescuentosCentavos:cents(row.otrosDescuentos),actualizadoEn:new Date()}));
+  const hash=createHash("sha256").update(JSON.stringify({entidad,records:siaRecords})).digest("hex");
+  await db.batch([
+   db.insert(liquidacionesSia).values(values).onConflictDoUpdate({target:liquidacionesSia.secuencial,set:{productorId:sql`excluded.productor_id`,maestro:sql`excluded.maestro`,detalle:sql`excluded.detalle`,tipo:sql`excluded.tipo`,boca:sql`excluded.boca`,numero:sql`excluded.numero`,periodo:sql`excluded.periodo`,cuota:sql`excluded.cuota`,totalCentavos:sql`excluded.total_centavos`,ivaCentavos:sql`excluded.iva_centavos`,netoCentavos:sql`excluded.neto_centavos`,descuentosCentavos:sql`excluded.descuentos_centavos`,retencionIvaCentavos:sql`excluded.retencion_iva_centavos`,gananciasBienesCentavos:sql`excluded.ganancias_bienes_centavos`,ingresosBrutosCentavos:sql`excluded.ingresos_brutos_centavos`,otrosDescuentosCentavos:sql`excluded.otros_descuentos_centavos`,actualizadoEn:new Date()}}),
+   db.insert(importaciones).values({hash,usuarioId:access.usuario.proveedorId,entidad,filas:siaRecords.length}).onConflictDoNothing(),
+   db.insert(auditoria).values({usuarioId:access.usuario.proveedorId,entidad:"importaciones",entidadId:crypto.randomUUID(),accion:"importacion",despues:{hash,entidad,filas:siaRecords.length,...summary}})
+  ]);
+  return Response.json({importados:siaRecords.length,...summary},{status:201});
  }
 
  if(entidad==="liquidaciones"){
