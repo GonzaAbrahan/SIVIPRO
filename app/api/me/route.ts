@@ -10,7 +10,11 @@ export const POST = api(async () => {
   const identity = await currentUser();
   if (!identity) return Response.json({error: 'No autorizado'}, {status: 401});
   if(!await withinLimit(identity.id))return Response.json({error:'Demasiadas solicitudes. Esperá un minuto.'},{status:429});
-  const policy = registrationPolicy(identity, process.env.BOOTSTRAP_ADMIN_USER_ID);
+  const policy = registrationPolicy(
+    identity,
+    process.env.BOOTSTRAP_ADMIN_USER_ID,
+    process.env.BOOTSTRAP_ADMIN_EMAIL
+  );
   if (!policy) return Response.json({error: 'Verificá tu correo electrónico para continuar.'}, {status: 403});
   const db = getDb();
   // Concurrent first requests cannot elevate arbitrary users or insert duplicate identities.
