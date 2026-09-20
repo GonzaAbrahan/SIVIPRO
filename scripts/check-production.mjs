@@ -12,7 +12,7 @@ if(!process.env.CLERK_SECRET_KEY.startsWith('sk_live_')||!process.env.NEXT_PUBLI
 }
 try{
  const sql=neon(process.env.DATABASE_URL);
- const [schema]=await sql`SELECT to_regclass('limites_api') AS limits,to_regclass('liquidaciones') AS settlements,to_regclass('importaciones') AS imports,to_regclass('insumos') AS supplies`;
+ const [schema]=await sql`SELECT to_regclass('limites_api') AS limits,to_regclass('liquidaciones') AS settlements,to_regclass('importaciones') AS imports,to_regclass('insumos') AS supplies,to_regclass('vinedos') AS vineyards,to_regclass('vinedo_variedades') AS vineyard_varieties`;
  if(Object.values(schema).some(v=>v===null))throw Error();
  const journal=JSON.parse(readFileSync(new URL('../drizzle/meta/_journal.json',import.meta.url),'utf8'));
  const expected=Math.max(...journal.entries.map(entry=>entry.when));
