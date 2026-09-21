@@ -14,7 +14,9 @@ CREATE TABLE IF NOT EXISTS "precios_vino" (
  "anio" integer NOT NULL,
  "actualizado_en" timestamp with time zone DEFAULT now() NOT NULL
 );
+--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "precios_vino_periodo_idx" ON "precios_vino" ("anio" DESC,"mes" DESC);
+--> statement-breakpoint
 INSERT INTO "precios_vino" ("clave","sucursal","cosecha","zona","categoria_codigo","categoria_detalle","liquidacion","articulo_codigo","articulo_detalle","precio","porcentaje","mes","anio") VALUES
 ('402fc4c0cc23737f3ef3bf93abd9ef40f7f050f836a35394cb7bbde2583e9429','21',2009,'00200001','1010','ASOCIADO- PROD. STANDARD','2010-07-20','01010010001','VINO BLANCO ESCURRIDO',1.39,0.0,7,2010),
 ('4034a03e14ce0540b6a20ca6fcdb684d0fda45ad8da25c0537e2676a16a41554','21',2009,'00200001','1010','ASOCIADO- PROD. STANDARD','2010-07-20','01010010005','VINO BLANCO DE BLANCAS',1.41,0.0,7,2010),
@@ -317,6 +319,7 @@ INSERT INTO "precios_vino" ("clave","sucursal","cosecha","zona","categoria_codig
 ('63c9d0e461422cab9eb87ef413fd08f7f1a73d423e9b22d49c646ce607b5defb','21',2012,'00200001','1010','ASOCIADO- PROD. STANDARD','2013-02-20','01010030006','VINO TINTO MALBEC',4.21,0.0,2,2013),
 ('707349cfee90269da534783996aff7dfefd13f00aec229f2ba85b484c1b1b77a','21',2012,'00200001','1010','ASOCIADO- PROD. STANDARD','2013-02-20','01010030010','VINO TINTO SYRAH',3.05,0.0,2,2013)
 ON CONFLICT ("clave") DO UPDATE SET "precio"=excluded."precio","porcentaje"=excluded."porcentaje","articulo_detalle"=excluded."articulo_detalle","actualizado_en"=now();
+--> statement-breakpoint
 INSERT INTO "precios_vino" ("clave","sucursal","cosecha","zona","categoria_codigo","categoria_detalle","liquidacion","articulo_codigo","articulo_detalle","precio","porcentaje","mes","anio") VALUES
 ('b0c4dad34a1203deabd6df4d3f133af2b86e0368890303ccee4739aa2f581656','21',2012,'00200001','1010','ASOCIADO- PROD. STANDARD','2013-02-20','01010030012','VINO BLANCO TORRONTES',2.27,0.0,2,2013),
 ('bd5beda42c7ea2b0ba725be65bab418dc84356df184aaddd1ff787f5ba043ed7','21',2012,'00200001','1010','ASOCIADO- PROD. STANDARD','2013-02-20','01010030017','VINO BCO. SAUVIGNON BLANC',1.76,0.0,2,2013),
@@ -619,6 +622,7 @@ INSERT INTO "precios_vino" ("clave","sucursal","cosecha","zona","categoria_codig
 ('fd83450024715ab115fbc40698967dbfeab8291a02988d242dec4086fe52d587','21',2014,'00200001','1010','ASOCIADO- PROD. STANDARD','2014-10-20','01010010005','VINO BLANCO DE BLANCAS',2.75,0.0,10,2014),
 ('b9f232b865f06873fb08103f67a09ce4e96ea73b22ad9dc75e12c9b222eec17d','21',2014,'00200001','1010','ASOCIADO- PROD. STANDARD','2014-10-20','01010030005','VINO TINTO CABERNET',4.5,0.0,10,2014)
 ON CONFLICT ("clave") DO UPDATE SET "precio"=excluded."precio","porcentaje"=excluded."porcentaje","articulo_detalle"=excluded."articulo_detalle","actualizado_en"=now();
+--> statement-breakpoint
 INSERT INTO "precios_vino" ("clave","sucursal","cosecha","zona","categoria_codigo","categoria_detalle","liquidacion","articulo_codigo","articulo_detalle","precio","porcentaje","mes","anio") VALUES
 ('597c3ce56f33259f1595e69634069459d230037bbdd6f4b993135280c19c3ea9','21',2014,'00200001','1010','ASOCIADO- PROD. STANDARD','2014-10-20','01010030006','VINO TINTO MALBEC',4.5,0.0,10,2014),
 ('762a0c34e82fd7968822bdfa934421b03ca5b18ca875cbf470e63a427143ba0d','21',2014,'00200001','1010','ASOCIADO- PROD. STANDARD','2014-10-20','01010030009','VINO TINTO MERLOT',3.75,0.0,10,2014),
@@ -921,6 +925,7 @@ INSERT INTO "precios_vino" ("clave","sucursal","cosecha","zona","categoria_codig
 ('e97409fc149063c3a5a23d2bb1e3f91e07e0749c1a2b747594d8a405f97a92aa','21',2016,'00200001','1010','ASOCIADO- PROD. STANDARD','2017-01-20','01010030010','VINO TINTO SYRAH',15.79,0.0,1,2017),
 ('fa475c8f3b828e0d8536213ffde7d0a1b014aaef11f6ff2c181ba3dd3d5d5007','21',2016,'00200001','1010','ASOCIADO- PROD. STANDARD','2017-01-20','01010030012','VINO BLANCO TORRONTES',5.36,0.0,1,2017)
 ON CONFLICT ("clave") DO UPDATE SET "precio"=excluded."precio","porcentaje"=excluded."porcentaje","articulo_detalle"=excluded."articulo_detalle","actualizado_en"=now();
+--> statement-breakpoint
 INSERT INTO "precios_vino" ("clave","sucursal","cosecha","zona","categoria_codigo","categoria_detalle","liquidacion","articulo_codigo","articulo_detalle","precio","porcentaje","mes","anio") VALUES
 ('a1bd1a428937f1a044e348fd40ecff88b4cf6770c6f47f2041d6bd0a8128bebf','21',2016,'00200001','1010','ASOCIADO- PROD. STANDARD','2017-01-20','01010080001','TINTO ASPIRANT',21.03,0.0,1,2017),
 ('cb45e54d125d2b51b621f580553ee47a851590c16d91f8d7bd67d6eeff33de99','21',2016,'00200001','1010','ASOCIADO- PROD. STANDARD','2017-01-20','01010080002','TINTO ANCELLOTTA',13.43,0.0,1,2017),
@@ -1223,6 +1228,7 @@ INSERT INTO "precios_vino" ("clave","sucursal","cosecha","zona","categoria_codig
 ('f8071f87ca3a9f7f77bb890d98a801ded5676e620da782389373c3fa005c0b0e','21',2018,'00200001','1010','ASOCIADO- PROD. STANDARD','2019-02-20','01010080002','TINTO ANCELLOTTA',13.42,0.0,2,2019),
 ('3327fa24b24a862508661b0067242f65a687287c948284c25e532c68ef98e40d','21',2018,'00200001','1010','ASOCIADO- PROD. STANDARD','2019-02-20','01010080003','TINTO B',12.84,0.0,2,2019)
 ON CONFLICT ("clave") DO UPDATE SET "precio"=excluded."precio","porcentaje"=excluded."porcentaje","articulo_detalle"=excluded."articulo_detalle","actualizado_en"=now();
+--> statement-breakpoint
 INSERT INTO "precios_vino" ("clave","sucursal","cosecha","zona","categoria_codigo","categoria_detalle","liquidacion","articulo_codigo","articulo_detalle","precio","porcentaje","mes","anio") VALUES
 ('7abe0850e5cd0ee49b275f049c9d991173d5b83d882093945a7ae8b9d7b5d71e','21',2018,'00200001','1010','ASOCIADO- PROD. STANDARD','2019-02-20','01020010001','MOSTO SULFITADO BLANCO',7.36,0.0,2,2019),
 ('bc76fda1ba2eee6bd6eef443e00a78eaddafa1cf3af4ed52f30782a9a60b2446','21',2018,'00200001','1010','ASOCIADO- PROD. STANDARD','2019-03-20','01010010001','VINO BLANCO ESCURRIDO',7.59,0.0,3,2019),
@@ -1525,6 +1531,7 @@ INSERT INTO "precios_vino" ("clave","sucursal","cosecha","zona","categoria_codig
 ('136776dfbf9b830a29ec301f8730f82eecf458e75b8d79471a40937f03f1c4e8','21',2020,'00200001','1010','ASOCIADO- PROD. STANDARD','2021-03-20','01010010001','VINO BLANCO ESCURRIDO',27.0,0.0,3,2021),
 ('dd1b7cc7abe9af26a818fb9cddabef1e5d8f639b728bc94c4572fa457cbe8b3e','21',2020,'00200001','1010','ASOCIADO- PROD. STANDARD','2021-03-20','01010010005','VINO BLANCO DE BLANCAS',28.08,0.0,3,2021)
 ON CONFLICT ("clave") DO UPDATE SET "precio"=excluded."precio","porcentaje"=excluded."porcentaje","articulo_detalle"=excluded."articulo_detalle","actualizado_en"=now();
+--> statement-breakpoint
 INSERT INTO "precios_vino" ("clave","sucursal","cosecha","zona","categoria_codigo","categoria_detalle","liquidacion","articulo_codigo","articulo_detalle","precio","porcentaje","mes","anio") VALUES
 ('abdc1c28b73e36f5b8453fdb97ee70bfe05a8d1bb8703f2942194b9fe009ecbb','21',2020,'00200001','1010','ASOCIADO- PROD. STANDARD','2021-03-20','01010030005','VINO TINTO CABERNET',46.39,0.0,3,2021),
 ('6a7906af32cc28cbf4e7a7f62309a5b93ab476b9cd937576d7a5a9b120d97372','21',2020,'00200001','1010','ASOCIADO- PROD. STANDARD','2021-03-20','01010030006','VINO TINTO MALBEC',45.13,0.0,3,2021),
@@ -1827,6 +1834,7 @@ INSERT INTO "precios_vino" ("clave","sucursal","cosecha","zona","categoria_codig
 ('262cc4aed39823a88f90a38398fea19cedb096f17f6362a6e590bb9b18421a22','21',2022,'00200001','1010','ASOCIADO- PROD. STANDARD','2023-02-20','01010010005','VINO BLANCO DE BLANCAS',91.62,0.0,2,2023),
 ('e5c9a51274f8d2eb92050f735f90ecc61720897ae2ddb968ffe0777f73248015','21',2022,'00200001','1010','ASOCIADO- PROD. STANDARD','2023-02-20','01010030005','VINO TINTO CABERNET',175.66,0.0,2,2023)
 ON CONFLICT ("clave") DO UPDATE SET "precio"=excluded."precio","porcentaje"=excluded."porcentaje","articulo_detalle"=excluded."articulo_detalle","actualizado_en"=now();
+--> statement-breakpoint
 INSERT INTO "precios_vino" ("clave","sucursal","cosecha","zona","categoria_codigo","categoria_detalle","liquidacion","articulo_codigo","articulo_detalle","precio","porcentaje","mes","anio") VALUES
 ('7c271e07c76744af83476918cee3bf4a41e6820dc1673ac76cf860b050987d27','21',2022,'00200001','1010','ASOCIADO- PROD. STANDARD','2023-02-20','01010030006','VINO TINTO MALBEC',176.68,0.0,2,2023),
 ('91d9cddd5458b21775af7ce22013cc8fadebf16066f0859cd5c15f00a0d3d3c5','21',2022,'00200001','1010','ASOCIADO- PROD. STANDARD','2023-02-20','01010030009','VINO TINTO MERLOT',148.35,0.0,2,2023),
@@ -2129,6 +2137,7 @@ INSERT INTO "precios_vino" ("clave","sucursal","cosecha","zona","categoria_codig
 ('4122cf33684607c5f8225352060e6f3ae621588dd3253228ea8b1e601ee9f905','21',2024,'00200001','1010','ASOCIADO- PROD. STANDARD','2025-04-20','01010030010','VINO TINTO SYRAH',491.49,0.0,4,2025),
 ('a1367be7be5ea33086d9c6d67276f158fde5cc7afd65a0ce21cb79b08a082dd4','21',2024,'00200001','1010','ASOCIADO- PROD. STANDARD','2025-04-20','01010030012','VINO BLANCO TORRONTES',298.22,0.0,4,2025)
 ON CONFLICT ("clave") DO UPDATE SET "precio"=excluded."precio","porcentaje"=excluded."porcentaje","articulo_detalle"=excluded."articulo_detalle","actualizado_en"=now();
+--> statement-breakpoint
 INSERT INTO "precios_vino" ("clave","sucursal","cosecha","zona","categoria_codigo","categoria_detalle","liquidacion","articulo_codigo","articulo_detalle","precio","porcentaje","mes","anio") VALUES
 ('914f71c076b584b40bf50d32f70b1b7c8416f5d6b48c17ea9597e8d9aa0c17a8','21',2024,'00200001','1010','ASOCIADO- PROD. STANDARD','2025-04-20','01010080001','TINTO ASPIRANT',690.72,0.0,4,2025),
 ('e205186fcc893b2066b903964227f05ea3bf8fb097106c90cb1c93fee8b9db29','21',2024,'00200001','1010','ASOCIADO- PROD. STANDARD','2025-04-20','01010080002','TINTO ANCELLOTTA',505.42,0.0,4,2025),
@@ -2393,4 +2402,4 @@ INSERT INTO "precios_vino" ("clave","sucursal","cosecha","zona","categoria_codig
 ('cea694b6d9a85568febc464c1ddce01653ae449d72e0ea5e37230ad0507edc7f','21',2026,'00200001','1010','ASOCIADO- PROD. STANDARD','2026-09-21','30010010003','ANTICIPO T T',50.0,0.0,9,2026),
 ('4a8e268ed7d58778b12a37bcf8324c56374cded0c57adf5d64af065633036f38','21',2026,'00200001','1010','ASOCIADO- PROD. STANDARD','2026-09-21','30010010004','ANTICIPO T B',0.0,0.0,9,2026)
 ON CONFLICT ("clave") DO UPDATE SET "precio"=excluded."precio","porcentaje"=excluded."porcentaje","articulo_detalle"=excluded."articulo_detalle","actualizado_en"=now();
-
+--> statement-breakpoint
