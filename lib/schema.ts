@@ -64,3 +64,16 @@ export const preciosVino=pgTable("precios_vino",{
  anio:integer("anio").notNull(),
  actualizadoEn:timestamp("actualizado_en",{withTimezone:true}).defaultNow().notNull()
 });
+
+export const valesSia=pgTable("vales_sia",{
+ numeroVale:varchar("numero_vale",{length:50}).primaryKey(),
+ fecha:date("fecha").notNull(),
+ obleaInv:varchar("oblea_inv",{length:50}).notNull(),
+ estado:varchar("estado",{length:20}).notNull(),
+ titularCodigo:varchar("titular_codigo",{length:30}).notNull(),
+ razonSocial:varchar("razon_social",{length:250}).notNull(),
+ tipoCosecha:varchar("tipo_cosecha",{length:30}).notNull(),
+ modoPesada:varchar("modo_pesada",{length:30}).notNull(),
+ renspa:varchar("renspa",{length:80}),
+ actualizadoEn:timestamp("actualizado_en",{withTimezone:true}).defaultNow().notNull()
+});
