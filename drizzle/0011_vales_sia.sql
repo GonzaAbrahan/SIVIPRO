@@ -11,5 +11,8 @@ CREATE TABLE IF NOT EXISTS "vales_sia" (
   "actualizado_en" timestamp with time zone DEFAULT now() NOT NULL,
   CONSTRAINT "vales_sia_estado_check" CHECK ("estado" IN ('Transmitido','Eliminado','Generado','Anulado'))
 );
+--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "vales_sia_fecha_idx" ON "vales_sia" ("fecha");
+--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "vales_sia_titular_idx" ON "vales_sia" ("titular_codigo");
+--> statement-breakpoint
