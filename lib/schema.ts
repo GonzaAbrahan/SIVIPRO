@@ -47,3 +47,20 @@ export const liquidacionesSia=pgTable("liquidaciones_sia",{
  otrosDescuentosCentavos:bigint("otros_descuentos_centavos",{mode:"number"}).notNull(),
  actualizadoEn:timestamp("actualizado_en",{withTimezone:true}).defaultNow().notNull()
 });
+
+export const preciosVino=pgTable("precios_vino",{
+ clave:varchar("clave",{length:64}).primaryKey(),
+ sucursal:varchar("sucursal",{length:20}).notNull(),
+ cosecha:integer("cosecha").notNull(),
+ zona:varchar("zona",{length:30}).notNull(),
+ categoriaCodigo:varchar("categoria_codigo",{length:30}).notNull(),
+ categoriaDetalle:varchar("categoria_detalle",{length:180}).notNull(),
+ liquidacion:date("liquidacion").notNull(),
+ articuloCodigo:varchar("articulo_codigo",{length:40}).notNull(),
+ articuloDetalle:varchar("articulo_detalle",{length:180}).notNull(),
+ precio:decimal("precio",{precision:14,scale:5}).notNull(),
+ porcentaje:decimal("porcentaje",{precision:10,scale:4}).notNull(),
+ mes:integer("mes").notNull(),
+ anio:integer("anio").notNull(),
+ actualizadoEn:timestamp("actualizado_en",{withTimezone:true}).defaultNow().notNull()
+});

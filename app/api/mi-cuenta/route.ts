@@ -1,8 +1,8 @@
 import {api} from "@/lib/api";
-import {desc,eq,inArray} from "drizzle-orm";
+import {asc,desc,eq,inArray,sql} from "drizzle-orm";
 import {getDb} from "@/lib/db";
 import {requireRoles} from "@/lib/authz";
-import {documentos,fincas,productores,recepciones,vinedos,vinedoVariedades} from "@/lib/schema";
+import {documentos,fincas,preciosVino,productores,recepciones,vinedos,vinedoVariedades} from "@/lib/schema";
 export const runtime="nodejs";
 
 function canonicalName(value:string|null|undefined){
@@ -39,12 +39,15 @@ async function handleGET(){
 
  const receiptIds=receipts.map(row=>row.id);
  const docs=receiptIds.length?await db.select({id:documentos.id,recepcionId:documentos.recepcionId,nombre:documentos.nombre,tipoMime:documentos.tipoMime,creadoEn:documentos.creadoEn}).from(documentos).where(inArray(documentos.recepcionId,receiptIds)):[];
+ const [latestPricePeriod]=await db.select({value:sql<number>`max(${preciosVino.anio} * 100 + ${preciosVino.mes})`}).from(preciosVino);
+ const currentPrices=latestPricePeriod?.value?await db.select({articuloCodigo:preciosVino.articuloCodigo,articuloDetalle:preciosVino.articuloDetalle,cosecha:preciosVino.cosecha,precio:preciosVino.precio,porcentaje:preciosVino.porcentaje,liquidacion:preciosVino.liquidacion,mes:preciosVino.mes,anio:preciosVino.anio}).from(preciosVino).where(sql`${preciosVino.anio} * 100 + ${preciosVino.mes} = ${latestPricePeriod.value} AND (${preciosVino.articuloDetalle} ILIKE 'VINO %' OR ${preciosVino.articuloDetalle} ILIKE 'MOSTO %')`).orderBy(asc(preciosVino.articuloDetalle)):[];
  return Response.json({
   productor,
   fincas:farms,
   vinedos:privateVineyards,
   recepciones:receipts,
   documentos:docs,
+  preciosVino:currentPrices,
   resumen:{fincas:farms.length,vinedos:privateVineyards.length,recepciones:receipts.length,kilos:receipts.reduce((sum,row)=>sum+row.pesoNeto,0),documentos:docs.length}
  });
 }

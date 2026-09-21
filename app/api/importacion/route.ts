@@ -4,7 +4,7 @@ import {z} from "zod";
 import {api} from "@/lib/api";
 import {requireRoles} from "@/lib/authz";
 import {getDb} from "@/lib/db";
-import {auditoria,fincas,importaciones,liquidaciones,liquidacionesSia,liquidacionRecepciones,productores,recepciones,vinedos,vinedoVariedades} from "@/lib/schema";
+import {auditoria,fincas,importaciones,liquidaciones,liquidacionesSia,liquidacionRecepciones,preciosVino,productores,recepciones,vinedos,vinedoVariedades} from "@/lib/schema";
 
 const optionalText=(max:number)=>z.string().trim().max(max).optional();
 const producer=z.object({nombre:z.string().trim().min(2).max(180),cuit:z.string().regex(/^\d{11}$/),numeroSocio:optionalText(30),inv:optionalText(40),telefono:optionalText(50),email:z.union([z.string().email().max(180),z.literal("")]).optional(),domicilio:optionalText(1000)}).strict();
@@ -31,16 +31,33 @@ const siaSettlement=z.object({
  ingresosBrutos:z.coerce.number().finite(),
  otrosDescuentos:z.coerce.number().finite()
 }).strict();
+const winePrice=z.object({clave:z.string().length(64),sucursal:z.string().trim().min(1).max(20),cosecha:z.coerce.number().int().min(1900).max(2200),zona:z.string().trim().min(1).max(30),categoriaCodigo:z.string().trim().min(1).max(30),categoriaDetalle:z.string().trim().min(1).max(180),liquidacion:z.string().regex(/^\d{4}-\d{2}-\d{2}$/),articuloCodigo:z.string().trim().min(1).max(40),articuloDetalle:z.string().trim().min(1).max(180),precio:z.coerce.number().nonnegative().max(100000000),porcentaje:z.coerce.number().min(0).max(10000),mes:z.coerce.number().int().min(1).max(12),anio:z.coerce.number().int().min(1900).max(2200)}).strict();
 
-const payload=z.object({entidad:z.enum(["productores","fincas","recepciones","vinedos","liquidaciones","liquidaciones_sia"]),filas:z.array(z.record(z.unknown())).min(1).max(1000),confirmar:z.boolean().default(false)});
+const payload=z.object({entidad:z.enum(["productores","fincas","recepciones","vinedos","liquidaciones","liquidaciones_sia","precios_vino"]),filas:z.array(z.record(z.unknown())).min(1).max(3000),confirmar:z.boolean().default(false)});
 
 export const POST=api(async request=>{
  const access=await requireRoles(["administrador"]);if(!access.ok)return Response.json({error:access.error},{status:access.status});
  const parsed=payload.safeParse(await request.json());if(!parsed.success)return Response.json({error:"Archivo vacío, formato incorrecto o más de 1.000 registros."},{status:400});
  const {entidad,filas,confirmar}=parsed.data,db=getDb();
  const errors:string[]=[];
- const records=filas.map((r,i)=>{const schema=entidad==="productores"?producer:entidad==="fincas"?farm:entidad==="recepciones"?receipt:entidad==="liquidaciones"?settlement:entidad==="liquidaciones_sia"?siaSettlement:vineyard;const result=schema.safeParse(Object.fromEntries(Object.entries(r).filter(([,v])=>v!=="")));if(!result.success){errors.push(`Fila ${i+2}: ${result.error.issues.map(e=>e.path.join(".")+": "+e.message).join("; ")}`);return null;}return result.data;});
+ const records=filas.map((r,i)=>{const schema=entidad==="productores"?producer:entidad==="fincas"?farm:entidad==="recepciones"?receipt:entidad==="liquidaciones"?settlement:entidad==="liquidaciones_sia"?siaSettlement:entidad==="precios_vino"?winePrice:vineyard;const result=schema.safeParse(Object.fromEntries(Object.entries(r).filter(([,v])=>v!=="")));if(!result.success){errors.push(`Fila ${i+2}: ${result.error.issues.map(e=>e.path.join(".")+": "+e.message).join("; ")}`);return null;}return result.data;});
  if(errors.length)return Response.json({valido:false,errores:errors.slice(0,100)},{status:422});
+
+ if(entidad==="precios_vino"){
+  const priceRecords=records as z.infer<typeof winePrice>[];
+  const seen=new Set<string>();
+  for(const [index,record] of priceRecords.entries()){if(seen.has(record.clave))errors.push(`Fila ${index+2}: precio duplicado`);seen.add(record.clave);if(record.cosecha>record.anio+1)errors.push(`Fila ${index+2}: la cosecha no corresponde al año de liquidación`);}
+  if(errors.length)return Response.json({valido:false,errores:errors.slice(0,100)},{status:422});
+  const existing=await db.select({clave:preciosVino.clave}).from(preciosVino).where(inArray(preciosVino.clave,priceRecords.map(row=>row.clave)));
+  const existingKeys=new Set(existing.map(row=>row.clave));
+  const latest=Math.max(...priceRecords.map(row=>row.anio*100+row.mes));
+  const summary={cantidad:priceRecords.length,nuevos:priceRecords.filter(row=>!existingKeys.has(row.clave)).length,actualizados:priceRecords.filter(row=>existingKeys.has(row.clave)).length,periodoMasReciente:String(latest),articulosVigentes:new Set(priceRecords.filter(row=>row.anio*100+row.mes===latest&&/^(VINO|MOSTO)\b/i.test(row.articuloDetalle)).map(row=>row.articuloCodigo)).size};
+  if(!confirmar)return Response.json({valido:true,...summary});
+  const values=priceRecords.map(row=>({...row,precio:String(row.precio),porcentaje:String(row.porcentaje),actualizadoEn:new Date()}));
+  const hash=createHash("sha256").update(JSON.stringify({entidad,records:priceRecords})).digest("hex");
+  await db.batch([db.insert(preciosVino).values(values).onConflictDoUpdate({target:preciosVino.clave,set:{precio:sql`excluded.precio`,porcentaje:sql`excluded.porcentaje`,liquidacion:sql`excluded.liquidacion`,articuloDetalle:sql`excluded.articulo_detalle`,categoriaDetalle:sql`excluded.categoria_detalle`,actualizadoEn:new Date()}}),db.insert(importaciones).values({hash,usuarioId:access.usuario.proveedorId,entidad,filas:priceRecords.length}).onConflictDoNothing(),db.insert(auditoria).values({usuarioId:access.usuario.proveedorId,entidad:"importaciones",entidadId:crypto.randomUUID(),accion:"importacion",despues:{hash,entidad,filas:priceRecords.length,...summary}})]);
+  return Response.json({importados:priceRecords.length,...summary},{status:201});
+ }
 
  if(entidad==="vinedos"){
   const vineyardRecords=records as z.infer<typeof vineyard>[];
