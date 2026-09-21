@@ -3,7 +3,7 @@ import {safeFetch as fetch} from "@/lib/browser-api";
 import {FormEvent,useCallback,useEffect,useState} from "react";
 
 type Producer={
- id:string;numeroSocio:string|null;nombre:string;cuit:string;inv:string|null;telefono:string|null;
+ id:string;numeroSocio:string|null;nombre:string;cuit:string|null;inv:string|null;telefono:string|null;
  email:string|null;domicilio:string|null;estado:"activo"|"inactivo"
 };
 type Form={numeroSocio:string;nombre:string;cuit:string;inv:string;telefono:string;email:string;domicilio:string};
@@ -31,7 +31,7 @@ export default function ProducersPanel({role}:{role:string|null}){
 
  function startCreate(){setEditing(null);setForm(empty);setMessage("");setOpen(true);}
  function startEdit(p:Producer){setEditing(p);setForm({
-  numeroSocio:p.numeroSocio||"",nombre:p.nombre,cuit:p.cuit,inv:p.inv||"",telefono:p.telefono||"",
+  numeroSocio:p.numeroSocio||"",nombre:p.nombre,cuit:p.cuit||"",inv:p.inv||"",telefono:p.telefono||"",
   email:p.email||"",domicilio:p.domicilio||""
  });setMessage("");setOpen(true);}
  async function save(event:FormEvent){
@@ -50,11 +50,11 @@ export default function ProducersPanel({role}:{role:string|null}){
   if(response.ok){setMessage("Baja lógica registrada. El historial permanece disponible.");await load();}
   else setMessage("No se pudo registrar la baja.");
  }
- return <><div className="title"><div><h1>Productores asociados</h1><p>Padrón oficial, estado del socio y trazabilidad completa.</p></div>{canEdit&&<button className="primary" onClick={startCreate}>Agregar productor</button>}</div>
+ return <><div className="title"><div><h1>Productores asociados</h1><p>Padrón oficial y productores recuperados de las importaciones de SIA Coop.</p></div>{canEdit&&<button className="primary" onClick={startCreate}>Agregar productor</button>}</div>
   {message&&<div className="notice"><b>Productores</b><span>{message}</span></div>}
   <section className="panel tablePanel"><table><thead><tr><th>Socio</th><th>Nombre / razón social</th><th>CUIT</th><th>INV</th><th>Contacto</th><th>Estado</th><th>Acciones</th></tr></thead>
    <tbody>{loading?<tr><td colSpan={7}>Consultando PostgreSQL…</td></tr>:rows.length===0?<tr><td colSpan={7}><div className="empty"><div className="emptyIcon">＋</div><h3>Padrón pendiente de importación</h3><p>No hay productores ficticios. Registre el primer productor real o importe el padrón oficial.</p></div></td></tr>:rows.map(p=><tr key={p.id}>
-    <td>{p.numeroSocio||"Pendiente"}</td><td>{p.nombre}</td><td>{p.cuit}</td><td>{p.inv||"Pendiente"}</td><td>{p.telefono||p.email||"Pendiente"}</td>
+    <td>{p.numeroSocio||"Pendiente"}</td><td>{p.nombre}</td><td>{p.cuit||<span className="pending">Pendiente</span>}</td><td>{p.inv||"Pendiente"}</td><td>{p.telefono||p.email||"Pendiente"}</td>
     <td><span className={p.estado==="activo"?"ok":"pending"}>{p.estado}</span></td>
     <td>{canEdit&&<button type="button" onClick={()=>startEdit(p)}>Editar</button>} {canDisable&&p.estado==="activo"&&<button type="button" onClick={()=>disable(p)}>Dar de baja</button>}</td>
    </tr>)}</tbody></table></section>
