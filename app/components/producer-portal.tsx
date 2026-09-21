@@ -5,7 +5,7 @@ import {useEffect,useState} from "react";
 type Variety={codigo:string;nombre:string;hectareasEspalderoAlto:string;hectareasEspalderoBajo:string;hectareasParral:string};
 type Vineyard={id:string;codigo:string;empresa:string|null;titularVinedo:string;domicilio:string|null;localidad:string|null;superficieTotal:string;superficieCultivada:string;activo:boolean;fondoSolidario:boolean;variedades:Variety[]};
 type Data={
- productor:{numeroSocio:string|null;nombre:string;cuit:string;inv:string|null;telefono:string|null;email:string|null;domicilio:string|null};
+ productor:{numeroSocio:string|null;nombre:string;cuit:string|null;inv:string|null;telefono:string|null;email:string|null;domicilio:string|null};
  fincas:Array<{id:string;codigo:string;nombre:string;distrito:string|null;departamento:string|null;superficieTotal:string|null;superficieVid:string|null;riego:string|null}>;
  vinedos:Vineyard[];
  recepciones:Array<{id:string;fechaHora:string;numeroVale:string;oblea:string|null;variedad:string;pesoNeto:number;tenorAzucar:string|null}>;
@@ -30,7 +30,7 @@ export default function ProducerPortal(){
    <article><span>Mis documentos</span><b>{data.resumen.documentos}</b><small>Comprobantes privados</small></article>
   </div>
   <div className="producerPortalGrid">
-   <section className="panel producerIdentity"><small>MI FICHA</small><h2>Datos del productor</h2><dl><div><dt>CUIT</dt><dd>{data.productor.cuit}</dd></div><div><dt>Inscripción INV</dt><dd>{data.productor.inv||"Pendiente"}</dd></div><div><dt>Teléfono</dt><dd>{data.productor.telefono||"Pendiente"}</dd></div><div><dt>Correo</dt><dd>{data.productor.email||"Pendiente"}</dd></div><div><dt>Domicilio</dt><dd>{data.productor.domicilio||"Pendiente"}</dd></div></dl></section>
+   <section className="panel producerIdentity"><small>MI FICHA</small><h2>Datos del productor</h2><dl><div><dt>CUIT</dt><dd>{data.productor.cuit||"Pendiente"}</dd></div><div><dt>Inscripción INV</dt><dd>{data.productor.inv||"Pendiente"}</dd></div><div><dt>Teléfono</dt><dd>{data.productor.telefono||"Pendiente"}</dd></div><div><dt>Correo</dt><dd>{data.productor.email||"Pendiente"}</dd></div><div><dt>Domicilio</dt><dd>{data.productor.domicilio||"Pendiente"}</dd></div></dl></section>
    <section className="panel"><small>MIS VIÑEDOS</small><h2>Producción vitivinícola</h2>{data.vinedos.length?data.vinedos.map(vineyard=><article className="portalItem" key={vineyard.id}><b>{vineyard.codigo} · {vineyard.empresa||vineyard.titularVinedo}</b><span>{[vineyard.localidad,vineyard.domicilio].filter(Boolean).join(" · ")||"Ubicación pendiente"}</span><small>{hectares(vineyard.superficieTotal)} totales · {hectares(vineyard.superficieCultivada)} cultivadas</small><small>{vineyard.variedades.length?vineyard.variedades.map(item=>item.nombre).join(", "):"Variedades pendientes"}</small></article>):<p>Sin viñedos vinculados. Administración puede revisar la coincidencia con el titular registrado.</p>}</section>
   </div>
   {data.fincas.length>0&&<section className="panel"><small>MIS FINCAS</small><h2>Otros establecimientos</h2>{data.fincas.map(farm=><article className="portalItem" key={farm.id}><b>{farm.codigo} · {farm.nombre}</b><span>{[farm.distrito,farm.departamento].filter(Boolean).join(", ")||"Ubicación pendiente"}</span><small>{farm.superficieTotal?farm.superficieTotal+" ha":"Superficie pendiente"}{farm.superficieVid?" · "+farm.superficieVid+" ha de vid":""}</small></article>)}</section>}
