@@ -64,6 +64,13 @@
       "when": 1789942000000,
       "tag": "0008_liquidaciones_sia",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1790000000000,
+      "tag": "0009_productores_desde_sia",
+      "breakpoints": true
     }
   ]
 }
