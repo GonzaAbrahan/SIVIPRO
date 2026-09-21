@@ -4,7 +4,7 @@ import {z} from "zod";
 import {api} from "@/lib/api";
 import {requireRoles} from "@/lib/authz";
 import {getDb} from "@/lib/db";
-import {auditoria,fincas,importaciones,liquidaciones,liquidacionesSia,liquidacionRecepciones,preciosVino,productores,recepciones,vinedos,vinedoVariedades} from "@/lib/schema";
+import {auditoria,fincas,importaciones,liquidaciones,liquidacionesSia,liquidacionRecepciones,preciosVino,productores,recepciones,valesSia,vinedos,vinedoVariedades} from "@/lib/schema";
 
 const optionalText=(max:number)=>z.string().trim().max(max).optional();
 const producer=z.object({nombre:z.string().trim().min(2).max(180),cuit:z.string().regex(/^\d{11}$/),numeroSocio:optionalText(30),inv:optionalText(40),telefono:optionalText(50),email:z.union([z.string().email().max(180),z.literal("")]).optional(),domicilio:optionalText(1000)}).strict();
@@ -33,15 +33,58 @@ const siaSettlement=z.object({
 }).strict();
 const winePrice=z.object({clave:z.string().length(64),sucursal:z.string().trim().min(1).max(20),cosecha:z.coerce.number().int().min(1900).max(2200),zona:z.string().trim().min(1).max(30),categoriaCodigo:z.string().trim().min(1).max(30),categoriaDetalle:z.string().trim().min(1).max(180),liquidacion:z.string().regex(/^\d{4}-\d{2}-\d{2}$/),articuloCodigo:z.string().trim().min(1).max(40),articuloDetalle:z.string().trim().min(1).max(180),precio:z.coerce.number().nonnegative().max(100000000),porcentaje:z.coerce.number().min(0).max(10000),mes:z.coerce.number().int().min(1).max(12),anio:z.coerce.number().int().min(1900).max(2200)}).strict();
 
-const payload=z.object({entidad:z.enum(["productores","fincas","recepciones","vinedos","liquidaciones","liquidaciones_sia","precios_vino"]),filas:z.array(z.record(z.unknown())).min(1).max(3000),confirmar:z.boolean().default(false)});
+const valeSia=z.object({
+ numeroVale:z.string().trim().min(1).max(50),
+ fecha:z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+ obleaInv:z.string().trim().min(1).max(50),
+ estado:z.enum(["Transmitido","Eliminado","Generado","Anulado"]),
+ titularCodigo:z.string().trim().min(1).max(30),
+ razonSocial:z.string().trim().min(2).max(250),
+ tipoCosecha:z.enum(["MANUAL","MECANIZADA"]),
+ modoPesada:z.string().trim().min(1).max(30),
+ renspa:z.string().trim().max(80).optional()
+}).strict();
+
+const payload=z.object({entidad:z.enum(["productores","fincas","recepciones","vinedos","liquidaciones","liquidaciones_sia","precios_vino","vales_sia"]),filas:z.array(z.record(z.unknown())).min(1).max(3000),confirmar:z.boolean().default(false)});
 
 export const POST=api(async request=>{
  const access=await requireRoles(["administrador"]);if(!access.ok)return Response.json({error:access.error},{status:access.status});
  const parsed=payload.safeParse(await request.json());if(!parsed.success)return Response.json({error:"Archivo vacío, formato incorrecto o más de 1.000 registros."},{status:400});
  const {entidad,filas,confirmar}=parsed.data,db=getDb();
  const errors:string[]=[];
- const records=filas.map((r,i)=>{const schema=entidad==="productores"?producer:entidad==="fincas"?farm:entidad==="recepciones"?receipt:entidad==="liquidaciones"?settlement:entidad==="liquidaciones_sia"?siaSettlement:entidad==="precios_vino"?winePrice:vineyard;const result=schema.safeParse(Object.fromEntries(Object.entries(r).filter(([,v])=>v!=="")));if(!result.success){errors.push(`Fila ${i+2}: ${result.error.issues.map(e=>e.path.join(".")+": "+e.message).join("; ")}`);return null;}return result.data;});
+ const records=filas.map((r,i)=>{const schema=entidad==="productores"?producer:entidad==="fincas"?farm:entidad==="recepciones"?receipt:entidad==="liquidaciones"?settlement:entidad==="liquidaciones_sia"?siaSettlement:entidad==="precios_vino"?winePrice:entidad==="vales_sia"?valeSia:vineyard;const result=schema.safeParse(Object.fromEntries(Object.entries(r).filter(([,v])=>v!=="")));if(!result.success){errors.push(`Fila ${i+2}: ${result.error.issues.map(e=>e.path.join(".")+": "+e.message).join("; ")}`);return null;}return result.data;});
  if(errors.length)return Response.json({valido:false,errores:errors.slice(0,100)},{status:422});
+
+
+ if(entidad==="vales_sia"){
+  const voucherRecords=records as z.infer<typeof valeSia>[];
+  const seen=new Set<string>();
+  for(const [index,record] of voucherRecords.entries()){
+   if(seen.has(record.numeroVale))errors.push(`Fila ${index+2}: número de vale duplicado`);
+   seen.add(record.numeroVale);
+  }
+  if(errors.length)return Response.json({valido:false,errores:errors.slice(0,100)},{status:422});
+  const existing=await db.select({numeroVale:valesSia.numeroVale}).from(valesSia).where(inArray(valesSia.numeroVale,voucherRecords.map(row=>row.numeroVale)));
+  const existingNumbers=new Set(existing.map(row=>row.numeroVale));
+  const summary={
+   cantidad:voucherRecords.length,
+   nuevos:voucherRecords.filter(row=>!existingNumbers.has(row.numeroVale)).length,
+   actualizados:voucherRecords.filter(row=>existingNumbers.has(row.numeroVale)).length,
+   transmitidos:voucherRecords.filter(row=>row.estado==="Transmitido").length,
+   eliminados:voucherRecords.filter(row=>row.estado==="Eliminado").length,
+   generados:voucherRecords.filter(row=>row.estado==="Generado").length,
+   anulados:voucherRecords.filter(row=>row.estado==="Anulado").length
+  };
+  if(!confirmar)return Response.json({valido:true,...summary});
+  const values=voucherRecords.map(row=>({...row,renspa:row.renspa||null,actualizadoEn:new Date()}));
+  const hash=createHash("sha256").update(JSON.stringify({entidad,records:voucherRecords})).digest("hex");
+  await db.batch([
+   db.insert(valesSia).values(values).onConflictDoUpdate({target:valesSia.numeroVale,set:{fecha:sql`excluded.fecha`,obleaInv:sql`excluded.oblea_inv`,estado:sql`excluded.estado`,titularCodigo:sql`excluded.titular_codigo`,razonSocial:sql`excluded.razon_social`,tipoCosecha:sql`excluded.tipo_cosecha`,modoPesada:sql`excluded.modo_pesada`,renspa:sql`excluded.renspa`,actualizadoEn:new Date()}}),
+   db.insert(importaciones).values({hash,usuarioId:access.usuario.proveedorId,entidad,filas:voucherRecords.length}).onConflictDoNothing(),
+   db.insert(auditoria).values({usuarioId:access.usuario.proveedorId,entidad:"importaciones",entidadId:crypto.randomUUID(),accion:"importacion",despues:{hash,entidad,filas:voucherRecords.length,...summary}})
+  ]);
+  return Response.json({importados:voucherRecords.length,...summary},{status:201});
+ }
 
  if(entidad==="precios_vino"){
   const priceRecords=records as z.infer<typeof winePrice>[];
