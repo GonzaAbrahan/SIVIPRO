@@ -20,7 +20,7 @@ const siaSettlement=z.object({
  tipo:z.string().trim().min(1).max(10),
  boca:z.string().trim().min(1).max(10),
  numero:z.string().trim().min(1).max(30),
- periodo:z.string().regex(/^\\d{6}$/),
+ periodo:z.string().regex(/^\d{6}$/).refine(value=>{const month=Number(value.slice(4));return month>=1&&month<=12;},"Período inválido"),
  cuota:z.string().trim().min(1).max(20),
  total:z.coerce.number().finite(),
  iva:z.coerce.number().finite(),
@@ -86,7 +86,7 @@ export const POST=api(async request=>{
    db.select({secuencial:liquidacionesSia.secuencial}).from(liquidacionesSia).where(inArray(liquidacionesSia.secuencial,siaRecords.map(row=>row.secuencial))),
    db.select({id:productores.id,nombre:productores.nombre,estado:productores.estado}).from(productores)
   ]);
-  const canonical=(value:string)=>value.normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim().split(/\\s+/).filter(Boolean).sort().join(" ");
+  const canonical=(value:string)=>value.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim().split(/\s+/).filter(Boolean).sort().join(" ");
   const ownersByName=new Map<string,{id:string;count:number}>();
   for(const owner of owners.filter(item=>item.estado==="activo")){const key=canonical(owner.nombre);const current=ownersByName.get(key);ownersByName.set(key,{id:owner.id,count:(current?.count||0)+1});}
   const linked=siaRecords.map(record=>{const match=ownersByName.get(canonical(record.detalle));return {...record,productorId:match?.count===1?match.id:null};});
