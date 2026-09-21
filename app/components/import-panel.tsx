@@ -105,7 +105,7 @@ export default function ImportPanel(){
    const total={cantidad:0,nuevos:0,actualizados:0,transmitidos:0,eliminados:0,generados:0,anulados:0};
    for(const [index,filas] of chunks.entries()){
     setMessage(`${confirmar?"Importando":"Validando"} bloque ${index+1} de ${chunks.length}…`);
-    const response=await fetch("/api/importacion",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({entidad,filas,confirmar})});
+    const response=await fetch("/api/importacion",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({entidad:entity,filas,confirmar})});
     const data=await response.json();if(!response.ok)throw Error(data.errores?.join("\n")||data.error);
     for(const key of Object.keys(total) as (keyof typeof total)[])total[key]+=Number(data[key]||0);
    }
