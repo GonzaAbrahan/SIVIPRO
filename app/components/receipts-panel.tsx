@@ -10,11 +10,13 @@ function HistoricalVouchers({role}:{role:string|null}){
  useEffect(()=>{void load(page,search)},[load,page,search]);
  function submit(event:FormEvent){event.preventDefault();setPage(1);setSearch(query.trim())}
  async function importDocuments(files:FileList|null){
-  if(!files?.length)return;
+ if(!files?.length)return;
   setImporting(true);setError("");let next=0,done=0,failed=0;
   const list=Array.from(files);
-  async function worker(){while(true){const index=next++;if(index>=list.length)return;const file=list[index];const match=/^vale-(\d+)-oblea-(\d+)-cuit-(\d+)\.pdf$/i.exec(file.name);if(!match){failed++;done++;setImportProgress(`${done}/${list.length} procesados · ${failed} con error`);continue}const body=new FormData();body.append("file",file);body.append("numeroVale",match[1]);body.append("oblea",match[2]);body.append("productorCuit",match[3]);const response=await fetch("/api/vales-sia/documentos/importar",{method:"POST",body});if(!response.ok)failed++;done++;setImportProgress(`${done}/${list.length} procesados · ${failed} con error`);}}
-  await Promise.all([worker(),worker(),worker()]);setImporting(false);setImportProgress(`${done} PDF procesados · ${failed?`${failed} requieren revisión`:"sin errores"}`);await load(page,search);
+  const wait=(ms:number)=>new Promise(resolve=>setTimeout(resolve,ms));
+  async function uploadWithRetry(body:FormData){for(let attempt=0;attempt<8;attempt++){try{const response=await fetch("/api/vales-sia/documentos/importar",{method:"POST",body});if(response.ok)return true;if(response.status!==429)return false;const retryAfter=Number(response.headers.get("retry-after")||0);await wait(retryAfter>0?retryAfter*1000:Math.min(30000,3000*2**attempt));}catch{await wait(Math.min(30000,3000*2**attempt));}}return false}
+  async function worker(){while(true){const index=next++;if(index>=list.length)return;const file=list[index];const match=/^vale-(\d+)-oblea-(\d+)-cuit-(\d+)\.pdf$/i.exec(file.name);if(!match){failed++;done++;setImportProgress(`${done}/${list.length} procesados · ${failed} con error`);continue}const body=new FormData();body.append("file",file);body.append("numeroVale",match[1]);body.append("oblea",match[2]);body.append("productorCuit",match[3]);if(!await uploadWithRetry(body))failed++;done++;setImportProgress(`${done}/${list.length} procesados · ${failed} con error`);await wait(750)}}
+  await worker();setImporting(false);setImportProgress(`${done} PDF procesados · ${failed?`${failed} requieren revisión`:"sin errores"}`);await load(page,search);
  }
  return <section className="panel tablePanel">
   <div className="title"><div><h2>Vales históricos SIA</h2><p>Consulta documental. No modifica kilos, pesadas ni liquidaciones.</p></div><div>{role==="administrador"&&<label className="documentUpload">{importing?"Importando…":"Importar PDFs"}<input type="file" accept="application/pdf" multiple disabled={importing} onChange={event=>void importDocuments(event.target.files)}/></label>}<b>{total.toLocaleString("es-AR")} vales</b></div></div>
