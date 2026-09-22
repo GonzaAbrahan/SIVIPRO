@@ -10,7 +10,8 @@
     "db:migrate": "node scripts/migrate.mjs",
     "test": "node --test tests/*.test.mjs",
     "test:db": "node tests/database.mjs",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "import:vales-pdf": "node scripts/import-vales-pdf.mjs"
   },
   "dependencies": {
     "@clerk/nextjs": "^7.0.0",

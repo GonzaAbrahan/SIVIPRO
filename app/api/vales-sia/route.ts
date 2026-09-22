@@ -1,8 +1,8 @@
 import {api} from "@/lib/api";
-import {desc,ilike,or,sql} from "drizzle-orm";
+import {desc,eq,ilike,or,sql} from "drizzle-orm";
 import {getDb} from "@/lib/db";
 import {requireRoles} from "@/lib/authz";
-import {valesSia} from "@/lib/schema";
+import {valesSia,valesSiaDocumentos} from "@/lib/schema";
 
 export const runtime="nodejs";
 
@@ -32,8 +32,12 @@ async function handleGET(request:Request){
    razonSocial:valesSia.razonSocial,
    tipoCosecha:valesSia.tipoCosecha,
    modoPesada:valesSia.modoPesada,
-   renspa:valesSia.renspa
-  }).from(valesSia).where(filter).orderBy(desc(valesSia.fecha),desc(valesSia.numeroVale)).limit(pageSize).offset((page-1)*pageSize),
+   renspa:valesSia.renspa,
+   tieneDocumento:sql<boolean>`${valesSiaDocumentos.id} is not null`,
+   estadoConformidad:valesSiaDocumentos.estadoConformidad,
+   observacion:valesSiaDocumentos.observacion,
+   revisadoEn:valesSiaDocumentos.revisadoEn
+  }).from(valesSia).leftJoin(valesSiaDocumentos,eq(valesSiaDocumentos.numeroVale,valesSia.numeroVale)).where(filter).orderBy(desc(valesSia.fecha),desc(valesSia.numeroVale)).limit(pageSize).offset((page-1)*pageSize),
   db.select({total:sql<number>`count(*)::int`}).from(valesSia).where(filter)
  ]);
  const total=Number(totalRows[0]?.total||0);

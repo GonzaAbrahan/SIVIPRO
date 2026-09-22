@@ -77,3 +77,21 @@ export const valesSia=pgTable("vales_sia",{
  renspa:varchar("renspa",{length:80}),
  actualizadoEn:timestamp("actualizado_en",{withTimezone:true}).defaultNow().notNull()
 });
+
+export const estadoConformidadVale=pgEnum("estado_conformidad_vale",["pendiente","conforme","observado"]);
+export const valesSiaDocumentos=pgTable("vales_sia_documentos",{
+ id:uuid("id").defaultRandom().primaryKey(),
+ numeroVale:varchar("numero_vale",{length:50}).references(()=>valesSia.numeroVale,{onDelete:"cascade"}).notNull().unique(),
+ obleaInv:varchar("oblea_inv",{length:50}).notNull(),
+ productorCuit:varchar("productor_cuit",{length:13}).notNull(),
+ nombre:text("nombre").notNull(),
+ blobPath:text("blob_path").notNull().unique(),
+ sha256:varchar("sha256",{length:64}).notNull().unique(),
+ tipoMime:varchar("tipo_mime",{length:100}).default("application/pdf").notNull(),
+ estadoConformidad:estadoConformidadVale("estado_conformidad").default("pendiente").notNull(),
+ observacion:text("observacion"),
+ revisadoPor:varchar("revisado_por",{length:180}),
+ revisadoEn:timestamp("revisado_en",{withTimezone:true}),
+ creadoEn:timestamp("creado_en",{withTimezone:true}).defaultNow().notNull(),
+ actualizadoEn:timestamp("actualizado_en",{withTimezone:true}).defaultNow().notNull()
+});

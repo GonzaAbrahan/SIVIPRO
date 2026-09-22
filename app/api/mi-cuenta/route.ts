@@ -2,7 +2,7 @@ import {api} from "@/lib/api";
 import {asc,desc,eq,inArray,sql} from "drizzle-orm";
 import {getDb} from "@/lib/db";
 import {requireRoles} from "@/lib/authz";
-import {documentos,fincas,preciosVino,productores,recepciones,vinedos,vinedoVariedades} from "@/lib/schema";
+import {documentos,fincas,preciosVino,productores,recepciones,valesSia,valesSiaDocumentos,vinedos,vinedoVariedades} from "@/lib/schema";
 export const runtime="nodejs";
 
 function canonicalName(value:string|null|undefined){
@@ -39,6 +39,8 @@ async function handleGET(){
 
  const receiptIds=receipts.map(row=>row.id);
  const docs=receiptIds.length?await db.select({id:documentos.id,recepcionId:documentos.recepcionId,nombre:documentos.nombre,tipoMime:documentos.tipoMime,creadoEn:documentos.creadoEn}).from(documentos).where(inArray(documentos.recepcionId,receiptIds)):[];
+ const producerCuit=(productor.cuit||"").replace(/\D/g,"");
+ const historicalVouchers=producerCuit?await db.select({numeroVale:valesSia.numeroVale,fecha:valesSia.fecha,obleaInv:valesSia.obleaInv,estado:valesSia.estado,razonSocial:valesSia.razonSocial,tipoCosecha:valesSia.tipoCosecha,modoPesada:valesSia.modoPesada,estadoConformidad:valesSiaDocumentos.estadoConformidad,observacion:valesSiaDocumentos.observacion,revisadoEn:valesSiaDocumentos.revisadoEn}).from(valesSiaDocumentos).innerJoin(valesSia,eq(valesSia.numeroVale,valesSiaDocumentos.numeroVale)).where(eq(valesSiaDocumentos.productorCuit,producerCuit)).orderBy(desc(valesSia.fecha),desc(valesSia.numeroVale)):[];
  const [latestPricePeriod]=await db.select({value:sql<number>`max(${preciosVino.anio} * 100 + ${preciosVino.mes})`}).from(preciosVino);
  const currentPrices=latestPricePeriod?.value?await db.select({articuloCodigo:preciosVino.articuloCodigo,articuloDetalle:preciosVino.articuloDetalle,cosecha:preciosVino.cosecha,precio:preciosVino.precio,porcentaje:preciosVino.porcentaje,liquidacion:preciosVino.liquidacion,mes:preciosVino.mes,anio:preciosVino.anio}).from(preciosVino).where(sql`${preciosVino.anio} * 100 + ${preciosVino.mes} = ${latestPricePeriod.value} AND (${preciosVino.articuloDetalle} ILIKE 'VINO %' OR ${preciosVino.articuloDetalle} ILIKE 'MOSTO %')`).orderBy(asc(preciosVino.articuloDetalle)):[];
  return Response.json({
@@ -47,8 +49,9 @@ async function handleGET(){
   vinedos:privateVineyards,
   recepciones:receipts,
   documentos:docs,
+  valesHistoricos:historicalVouchers,
   preciosVino:currentPrices,
-  resumen:{fincas:farms.length,vinedos:privateVineyards.length,recepciones:receipts.length,kilos:receipts.reduce((sum,row)=>sum+row.pesoNeto,0),documentos:docs.length}
+  resumen:{fincas:farms.length,vinedos:privateVineyards.length,recepciones:receipts.length,kilos:receipts.reduce((sum,row)=>sum+row.pesoNeto,0),documentos:docs.length+historicalVouchers.length,valesHistoricos:historicalVouchers.length}
  });
 }
 
