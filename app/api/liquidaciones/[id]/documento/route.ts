@@ -9,6 +9,7 @@ export const runtime="nodejs";
 const money=(value:number)=>new Intl.NumberFormat("es-AR",{style:"currency",currency:"ARS"}).format(value/100).replace(/[\u00a0\u202f]/g," ");
 
 async function handleGET(_request:Request,{params}:{params:Promise<{id:string}>}){
+ try{
  const access=await requireRoles(["administrador","tesoreria","consejo","socio"]);
  if(!access.ok)return Response.json({error:access.error},{status:access.status});
  const {id}=await params,db=getDb();
@@ -33,6 +34,7 @@ async function handleGET(_request:Request,{params}:{params:Promise<{id:string}>}
  text("Documento generado por SIVIPRO · Información privada",42,50,8,regular,muted);
  const bytes=await pdf.save();
  return new Response(Buffer.from(bytes),{headers:{"Content-Type":"application/pdf","Content-Disposition":`inline; filename="liquidacion-${item.tipo}-${item.boca}-${item.numero}.pdf"`,"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"}});
+ }catch(error){console.error("[pdf] liquidacion generation failed",error);throw error;}
 }
 
 export const GET=api(handleGET);
