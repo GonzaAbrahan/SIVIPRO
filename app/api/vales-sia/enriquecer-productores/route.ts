@@ -42,6 +42,11 @@ async function handlePOST(request:Request){
    FROM seguros s
    WHERE upper(trim(p.nombre))=s.nombre_key
      AND (p.cuit IS NULL OR regexp_replace(p.cuit,'\\D','','g')=s.cuit)
+     AND NOT EXISTS (
+      SELECT 1 FROM productores otro
+      WHERE otro.id<>p.id
+        AND regexp_replace(coalesce(otro.cuit,''),'\\D','','g')=s.cuit
+     )
    RETURNING p.id`;
   productoresActualizados=updated.length;
   await db.insert(auditoria).values({usuarioId:access.usuario.proveedorId,entidad:"productores",entidadId:crypto.randomUUID(),accion:"enriquecimiento_rubro_ii",despues:{productoresActualizados}});
