@@ -62,11 +62,13 @@ export const preciosVino=pgTable("precios_vino",{
  categoriaDetalle:varchar("categoria_detalle",{length:180}).notNull(),
  liquidacion:date("liquidacion").notNull(),
  articuloCodigo:varchar("articulo_codigo",{length:40}).notNull(),
+ codigoExtendido:varchar("codigo_extendido",{length:40}),
  articuloDetalle:varchar("articulo_detalle",{length:180}).notNull(),
  precio:decimal("precio",{precision:14,scale:5}).notNull(),
  porcentaje:decimal("porcentaje",{precision:10,scale:4}).notNull(),
  mes:integer("mes").notNull(),
  anio:integer("anio").notNull(),
+ publicado:boolean("publicado").default(true).notNull(),
  actualizadoEn:timestamp("actualizado_en",{withTimezone:true}).defaultNow().notNull()
 });
 

@@ -106,6 +106,13 @@
       "when": 1790200000000,
       "tag": "0014_liquidaciones_conformidad",
       "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1790205000000,
+      "tag": "0015_precios_categorias_publicacion",
+      "breakpoints": true
     }
   ]
 }

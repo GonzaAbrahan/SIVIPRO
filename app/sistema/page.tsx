@@ -10,6 +10,7 @@ import SettlementsPanel from "../components/settlements-panel";
 import WinePricesPanel from "../components/wine-prices-panel";
 import ProducerDeliveriesPanel from "../components/producer-deliveries-panel";
 import ImportPanel from "../components/import-panel";
+import WinePricesAdmin from "../components/wine-prices-admin";
 import SuppliesPanel from "../components/supplies-panel";
 import AuditPanel from "../components/audit-panel";
 import UsersPanel from "../components/users-panel";
@@ -78,7 +79,7 @@ export default function SiviproApp(){
  {section==="Insumos"&&<SuppliesPanel role={role}/>}
  {section==="Liquidaciones"&&<SettlementsPanel role={role}/>}
 
- {section==="Importación"&&<ImportPanel/>}
+ {section==="Importación"&&<><WinePricesAdmin/><ImportPanel/></>}
  {section==="Auditoría"&&<AuditPanel/>}
 
  {section==="Administración"&&<UsersPanel/>}
