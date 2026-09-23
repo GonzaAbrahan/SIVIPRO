@@ -6,7 +6,7 @@ import {requireRoles} from "@/lib/authz";
 import {liquidacionesSia,productores} from "@/lib/schema";
 
 export const runtime="nodejs";
-const money=(value:number)=>new Intl.NumberFormat("es-AR",{style:"currency",currency:"ARS"}).format(value/100);
+const money=(value:number)=>new Intl.NumberFormat("es-AR",{style:"currency",currency:"ARS"}).format(value/100).replace(/[\\u00a0\\u202f]/g," ");
 
 async function handleGET(_request:Request,{params}:{params:Promise<{id:string}>}){
  const access=await requireRoles(["administrador","tesoreria","consejo","socio"]);
