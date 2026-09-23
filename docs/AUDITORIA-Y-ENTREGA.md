@@ -10,7 +10,7 @@ Cambios preparados para revisión, con compilación y pruebas aisladas. **No con
 
 - Insumos: alta por código de lote, unidad, vencimiento y precio; entradas y retiros con motivo, productor opcional y auditoría. Control atómico de stock, rechazo de saldo negativo y de retiros vencidos. Los movimientos internos no se imputan automáticamente a una liquidación.
 - Liquidaciones internas: borrador calculado en servidor a partir de recepciones seleccionadas, precio y ajustes explícitos de Tesorería. Emisión, anulación por administrador con motivo, conservación del historial y restricción contra liquidar dos veces una recepción. Los socios ven únicamente sus liquidaciones emitidas.
-- Importación: CSV UTF-8 con encabezados descargables para productores, fincas y recepciones, vista previa, hasta 500 filas por lote, validación de relaciones y duplicados y confirmación con transacción. No es todavía un adaptador específico de SIA Coop: la exportación de origen debe mapearse a las plantillas. No importa documentos adjuntos, saldos históricos ni inventario histórico.
+- Importación: CSV UTF-8 con encabezados descargables para productores, fincas y recepciones, vista previa, hasta 500 filas por lote, validación de relaciones y duplicados y confirmación con transacción. No es todavía un adaptador específico de SICOVI: la exportación de origen debe mapearse a las plantillas. No importa documentos adjuntos, saldos históricos ni inventario histórico.
 - Auditoría: listado real con paginación para administrador y consejo.
 - Administración: alta sin privilegios, habilitación explícita, asignación de rol y productor en una sola confirmación. La desactivación o degradación de un administrador exige intervención del responsable fuera de esta pantalla para evitar bloqueos accidentales.
 - Formularios anteriores: tratamiento de fallas de conexión, restricciones de tamaño y hora de recepción explícita de Mendoza.
@@ -58,7 +58,7 @@ La comprobación de firma de un archivo no equivale a análisis antimalware. El 
 5. Habilitar MFA del administrador y revisar usuarios existentes, permisos y vínculo socio-productor; una cuenta creada con el comportamiento antiguo debe revisarse expresamente.
 6. Ejecutar acceso, creación, edición, subida/descarga y aislamiento con al menos dos productores y cada rol de empleado. Verificar que cuentas deshabilitadas y socios ajenos reciben rechazo también al llamar directamente a las API.
 7. Validar con Tesorería los importes y conceptos: no se implementan fórmulas fiscales automáticas, emisión fiscal, conciliación bancaria ni automatización de retenciones. El módulo es una liquidación interna con ajustes explícitos.
-8. Probar exportación SIA Coop, equivalencias de campos, saldos y conciliación de conteos/totales en la base de prueba; luego acordar el corte de carga real.
+8. Probar exportación SICOVI, equivalencias de campos, saldos y conciliación de conteos/totales en la base de prueba; luego acordar el corte de carga real.
 9. Revisar configuración de dominios, alertas, backups, retención de documentos y permisos de Vercel/Neon/Clerk. La tienda pública existente queda fuera de la validación funcional de los nuevos módulos administrativos.
 
 No es correcto afirmar todavía que «solo falta migrar los datos»: resta la activación y validación real del entorno, y el mapeo de los datos del sistema de origen.

@@ -96,7 +96,7 @@ async function handleGET(_request:Request,{params}:{params:Promise<{id:string}>}
   cell(page,regular,bold,"Socio / domicilio",[`Nro. ${row.numeroSocio||"pendiente"}`,row.domicilio].filter(Boolean).join(" - "),298,587,261);
 
   section(page,bold,"CONDICIONES DE LA LIQUIDACION",558);
-  tableRow(page,regular,bold,["Codigo SIA","Periodo","Cuota","Tipo","Boca","Numero"],[100,86,76,76,76,109],532,true);
+  tableRow(page,regular,bold,["Codigo SICOVI","Periodo","Cuota","Tipo","Boca","Numero"],[100,86,76,76,76,109],532,true);
   tableRow(page,regular,bold,[item.maestro,period(item.periodo),item.cuota,item.tipo,item.boca,item.numero],[100,86,76,76,76,109],512,false);
 
   section(page,bold,"IMPORTES DE LA OPERACION",480);
@@ -109,11 +109,11 @@ async function handleGET(_request:Request,{params}:{params:Promise<{id:string}>}
   section(page,bold,"DEDUCCIONES Y RETENCIONES",362);
   tableRow(page,regular,bold,["Concepto","Detalle / certificado","Base de calculo","Importe"],[190,143,95,95],336,true);
   const deductionRows:Array<[string,string,string,string]>=[
-   ["Descuentos","Importado de SIA Coop",money(item.netoCentavos),money(item.descuentosCentavos)],
-   ["Retencion IVA","Importado de SIA Coop",money(item.netoCentavos),money(item.retencionIvaCentavos)],
-   ["Ganancias - bienes","Importado de SIA Coop",money(item.netoCentavos),money(item.gananciasBienesCentavos)],
-   ["Ingresos brutos","Importado de SIA Coop",money(item.netoCentavos),money(item.ingresosBrutosCentavos)],
-   ["Otros descuentos","Importado de SIA Coop",money(item.netoCentavos),money(item.otrosDescuentosCentavos)],
+   ["Descuentos","Importado de SICOVI",money(item.netoCentavos),money(item.descuentosCentavos)],
+   ["Retencion IVA","Importado de SICOVI",money(item.netoCentavos),money(item.retencionIvaCentavos)],
+   ["Ganancias - bienes","Importado de SICOVI",money(item.netoCentavos),money(item.gananciasBienesCentavos)],
+   ["Ingresos brutos","Importado de SICOVI",money(item.netoCentavos),money(item.ingresosBrutosCentavos)],
+   ["Otros descuentos","Importado de SICOVI",money(item.netoCentavos),money(item.otrosDescuentosCentavos)],
   ];
   let y=316;for(const deduction of deductionRows){tableRow(page,regular,bold,deduction,[190,143,95,95],y);y-=20;}
 
@@ -133,7 +133,7 @@ async function handleGET(_request:Request,{params}:{params:Promise<{id:string}>}
   if(item.revisadoEn)drawText(page,regular,`Revision: ${formatDate(item.revisadoEn)}`,126,67,7.2,muted);
   if(item.observacion)drawText(page,regular,`Observacion: ${item.observacion}`,36,54,7,muted,515);
   page.drawLine({start:{x:36,y:38},end:{x:559,y:38},thickness:.5,color:rgb(.72,.76,.74)});
-  drawText(page,regular,"Generado por SIVIPRO con datos importados de SIA Coop y del padron de productores.",36,25,6.5,muted);
+  drawText(page,regular,"Generado por SIVIPRO con datos importados de SICOVI y del padron de productores.",36,25,6.5,muted);
   drawText(page,regular,`ID: ${item.id}`,36,14,5.8,muted);
 
   const bytes=await pdf.save();

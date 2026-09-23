@@ -22,11 +22,11 @@ function booleanValue(value:string){return ["si","sí","true","1","adhiere"].inc
 
 function parseSiaExcel(text:string):Vineyard[]{
  const document=new DOMParser().parseFromString(text,"text/html");
- const table=document.querySelector("table");if(!table)throw Error("El archivo no contiene una tabla reconocible de SIA Coop.");
+ const table=document.querySelector("table");if(!table)throw Error("El archivo no contiene una tabla reconocible de SICOVI.");
  const tableRows=[...table.querySelectorAll("tr")];if(tableRows.length<2)throw Error("El archivo no contiene registros.");
  const headers=[...tableRows[0].querySelectorAll("th,td")].map(cell=>normalized(cell.textContent||""));
  const required=["titular_vinedo","sup_total_ha","sup_cultivada_ha","variedad"];
- if(required.some(header=>!headers.includes(header))||(!headers.includes("cod_vinedo")&&!headers.includes("vinedo")))throw Error("Las columnas del archivo no corresponden a la exportación de viñedos de SIA Coop.");
+ if(required.some(header=>!headers.includes(header))||(!headers.includes("cod_vinedo")&&!headers.includes("vinedo")))throw Error("Las columnas del archivo no corresponden a la exportación de viñedos de SICOVI.");
  const grouped=new Map<string,Vineyard>();
  for(const [index,tr] of tableRows.slice(1).entries()){
   const cells=[...tr.querySelectorAll("td")].map(cell=>(cell.textContent||"").trim());if(!cells.length)continue;
@@ -54,7 +54,7 @@ function parseSiaVouchers(text:string):SiaVoucher[]{
  return sourceRows.map((source,index)=>{
   const row=Object.fromEntries(Object.entries(source).map(([key,value])=>[normalized(key),String(value).trim()]));
   const required=["fecha","vale","oblea_inv","estado","titular","razon_social","cosecha","modo_pesada","renspa"];
-  if(required.some(key=>!(key in row)))throw Error("Las columnas no corresponden al listado de vales de SIA Coop.");
+  if(required.some(key=>!(key in row)))throw Error("Las columnas no corresponden al listado de vales de SICOVI.");
   if(!["Transmitido","Eliminado","Generado","Anulado"].includes(row.estado))throw Error(`Fila ${index+2}: estado inválido.`);
   if(!["MANUAL","MECANIZADA"].includes(row.cosecha))throw Error(`Fila ${index+2}: tipo de cosecha inválido.`);
   return {numeroVale:row.vale,fecha:voucherDate(row.fecha,index),obleaInv:row.oblea_inv,estado:row.estado as SiaVoucher["estado"],titularCodigo:row.titular,razonSocial:row.razon_social,tipoCosecha:row.cosecha as SiaVoucher["tipoCosecha"],modoPesada:row.modo_pesada,renspa:row.renspa||undefined};
@@ -73,7 +73,7 @@ async function parseSiaSettlements(file:File):Promise<SiaSettlement[]>{
  const mapped=sourceRows.map((source,index)=>{
   const row=Object.fromEntries(Object.entries(source).map(([key,value])=>[normalized(key),String(value).trim()]));
   const required=["secuencial","maestro","detalle","tipo","boca","numero","periodo","cuota","total","iva","neto","descuentos","retenc_iva","gan_bienes","rete_ingr_brutos","otros_dtos"];
-  if(required.some(key=>!(key in row)))throw Error("Las columnas no corresponden a Consulta de Liquidaciones de SIA Coop.");
+  if(required.some(key=>!(key in row)))throw Error("Las columnas no corresponden a Consulta de Liquidaciones de SICOVI.");
   if(!row.secuencial||!row.detalle||!row.periodo)throw Error(`Fila ${index+2}: faltan datos obligatorios.`);
   return {secuencial:row.secuencial,maestro:row.maestro,detalle:row.detalle,tipo:row.tipo,boca:row.boca,numero:row.numero,periodo:row.periodo,cuota:row.cuota,total:numberValue(row.total),iva:numberValue(row.iva),neto:numberValue(row.neto),descuentos:numberValue(row.descuentos),retencionIva:numberValue(row.retenc_iva),gananciasBienes:numberValue(row.gan_bienes),ingresosBrutos:numberValue(row.rete_ingr_brutos),otrosDescuentos:numberValue(row.otros_dtos)} as SiaSettlement;
  });
@@ -89,7 +89,7 @@ async function parseWinePrices(file:File):Promise<WinePrice[]>{
  const output:WinePrice[]=[];
  for(const [index,source] of sourceRows.entries()){
   const row=Object.fromEntries(Object.entries(source).map(([key,value])=>[normalized(key),String(value).trim()]));const required=["sucursal","cosecha","zona","categoria_codigo","categoria_detalle","liquidacion","articulo_codigo","articulo_detalle","precio","porcentaje","mes","ano"];
-  if(required.some(key=>!(key in row)))throw Error("Las columnas no corresponden al comprobante de precios de SIA Coop.");if(!row.articulo_codigo||!row.liquidacion)throw Error(`Fila ${index+2}: faltan datos obligatorios.`);
+  if(required.some(key=>!(key in row)))throw Error("Las columnas no corresponden al comprobante de precios de SICOVI.");if(!row.articulo_codigo||!row.liquidacion)throw Error(`Fila ${index+2}: faltan datos obligatorios.`);
   const liquidacion=isoDate(row.liquidacion),clave=await sha256([row.sucursal,row.cosecha,row.zona,row.categoria_codigo,liquidacion,row.articulo_codigo].join("|"));
   output.push({clave,sucursal:row.sucursal,cosecha:Number(row.cosecha),zona:row.zona,categoriaCodigo:row.categoria_codigo,categoriaDetalle:row.categoria_detalle,liquidacion,articuloCodigo:row.articulo_codigo,articuloDetalle:row.articulo_detalle,precio:numberValue(row.precio),porcentaje:numberValue(row.porcentaje),mes:Number(row.mes),anio:Number(row.ano)});
  }
@@ -117,12 +117,12 @@ export default function ImportPanel(){
  async function downloadIds(){try{const [producers,farms]=await Promise.all([fetch("/api/productores"),fetch("/api/fincas")]);if(!producers.ok||!farms.ok)throw Error();const url=URL.createObjectURL(new Blob([JSON.stringify({productores:await producers.json(),fincas:await farms.json()},null,2)],{type:"application/json"}));const anchor=document.createElement("a");anchor.href=url;anchor.download="referencias-importacion.json";anchor.click();URL.revokeObjectURL(url)}catch{setMessage("No se pudieron descargar las referencias.")}}
  const vineyards=rows as Vineyard[];
  return <>
-  <div className="title"><div><h1>Importación controlada</h1><p>Excel de SIA Coop o CSV. SIVIPRO valida y muestra los cambios antes de guardar.</p></div></div>
+  <div className="title"><div><h1>Importación controlada</h1><p>Excel de SICOVI o CSV. SIVIPRO valida y muestra los cambios antes de guardar.</p></div></div>
   <section className="panel form">
-   <label>Datos a importar<select disabled={busy} value={entity} onChange={event=>{setEntity(event.target.value as Entity);setRows([]);setValidation(null);setMessage("")}}><option value="vinedos">Viñedos de SIA Coop</option><option value="vales_sia">Vales históricos de SIA Coop</option><option value="productores">Productores</option><option value="fincas">Fincas</option><option value="recepciones">Recepciones</option><option value="liquidaciones_sia">Liquidaciones de SIA Coop</option><option value="precios_vino">Precios del vino de SIA Coop</option><option value="liquidaciones">Liquidaciones por recepciones (CSV)</option></select></label>
+   <label>Datos a importar<select disabled={busy} value={entity} onChange={event=>{setEntity(event.target.value as Entity);setRows([]);setValidation(null);setMessage("")}}><option value="vinedos">Viñedos de SICOVI</option><option value="vales_sia">Vales históricos de SICOVI</option><option value="productores">Productores</option><option value="fincas">Fincas</option><option value="recepciones">Recepciones</option><option value="liquidaciones_sia">Liquidaciones de SICOVI</option><option value="precios_vino">Precios del vino de SICOVI</option><option value="liquidaciones">Liquidaciones por recepciones (CSV)</option></select></label>
    {entity!=="vinedos"&&entity!=="liquidaciones_sia"&&entity!=="precios_vino"&&entity!=="vales_sia"&&<button onClick={template}>Descargar encabezados CSV</button>}
    {entity!=="vinedos"&&entity!=="liquidaciones_sia"&&entity!=="precios_vino"&&entity!=="vales_sia"&&<button onClick={()=>void downloadIds()}>Descargar referencias de productores y fincas</button>}
-   <label>{entity==="vinedos"?"Archivo Excel exportado por SIA Coop":entity==="vales_sia"?"Listado de vales de SIA Coop (.csv)":entity==="liquidaciones_sia"?"Consulta de Liquidaciones de SIA Coop (.xlsx)":entity==="precios_vino"?"Comprobante de precios de SIA Coop (.xlsx)":"Archivo CSV"}<input key={entity} type="file" accept={entity==="vinedos"?".xls,.html,.htm":entity==="liquidaciones_sia"||entity==="precios_vino"?".xlsx":".csv"} disabled={busy} onChange={event=>void read(event.target.files?.[0])}/></label>
+   <label>{entity==="vinedos"?"Archivo Excel exportado por SICOVI":entity==="vales_sia"?"Listado de vales de SICOVI (.csv)":entity==="liquidaciones_sia"?"Consulta de Liquidaciones de SICOVI (.xlsx)":entity==="precios_vino"?"Comprobante de precios de SICOVI (.xlsx)":"Archivo CSV"}<input key={entity} type="file" accept={entity==="vinedos"?".xls,.html,.htm":entity==="liquidaciones_sia"||entity==="precios_vino"?".xlsx":".csv"} disabled={busy} onChange={event=>void read(event.target.files?.[0])}/></label>
    <p>{entity==="vinedos"?"Las filas se agrupan por código de viñedo. Cada variedad se conserva con sus hectáreas de espaldero alto, espaldero bajo y parral. Los códigos existentes se actualizan sin duplicarse.":entity==="vales_sia"?"Cada vale conserva la información histórica original. Los números existentes se actualizan sin duplicarse y no se inventan pesos ni variedades.":entity==="liquidaciones_sia"?"Cada fila conserva comprobante, período, total, IVA, neto y retenciones. Los secuenciales existentes se actualizan sin duplicarse.":entity==="precios_vino"?"Se guarda el historial completo por cosecha, producto y fecha de liquidación. En el portal del productor se publican automáticamente los vinos y mostos del período más reciente.":entity==="liquidaciones"?"Cada liquidación se crea como borrador. Usá los identificadores de recepción separados por | o ;. El precio, la bonificación y el descuento se expresan en pesos.":"Importá primero productores. En fincas y recepciones, productorId es el identificador del padrón; fincaId es opcional."}</p>
    <pre role="status" style={{whiteSpace:"pre-wrap"}}>{message}</pre>
    <div className="dialogActions"><button disabled={busy||!rows.length} onClick={()=>void send(false)}>Validar archivo</button><button className="primary" disabled={busy||!validation} onClick={()=>void send(true)}>{busy?"Procesando…":"Confirmar importación"}</button></div>
