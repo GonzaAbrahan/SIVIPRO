@@ -26,6 +26,7 @@ export const liquidaciones=pgTable("liquidaciones",{ id:uuid("id").primaryKey(),
 export const liquidacionRecepciones=pgTable("liquidacion_recepciones",{liquidacionId:uuid("liquidacion_id").references(()=>liquidaciones.id).notNull(),recepcionId:uuid("recepcion_id").references(()=>recepciones.id).notNull(),activa:boolean("activa").default(true).notNull()},t=>[primaryKey({columns:[t.liquidacionId,t.recepcionId]})]);
 export const limitesApi=pgTable("limites_api",{usuarioId:varchar("usuario_id",{length:180}).primaryKey(),ventana:timestamp("ventana",{withTimezone:true}).notNull(),solicitudes:integer("solicitudes").notNull()});
 
+export const estadoConformidadVale=pgEnum("estado_conformidad_vale",["pendiente","conforme","observado"]);
 export const liquidacionesSia=pgTable("liquidaciones_sia",{
  id:uuid("id").defaultRandom().primaryKey(),
  secuencial:varchar("secuencial",{length:30}).notNull().unique(),
@@ -45,6 +46,10 @@ export const liquidacionesSia=pgTable("liquidaciones_sia",{
  gananciasBienesCentavos:bigint("ganancias_bienes_centavos",{mode:"number"}).notNull(),
  ingresosBrutosCentavos:bigint("ingresos_brutos_centavos",{mode:"number"}).notNull(),
  otrosDescuentosCentavos:bigint("otros_descuentos_centavos",{mode:"number"}).notNull(),
+ estadoConformidad:estadoConformidadVale("estado_conformidad").default("pendiente").notNull(),
+ observacion:text("observacion"),
+ revisadoPor:varchar("revisado_por",{length:180}),
+ revisadoEn:timestamp("revisado_en",{withTimezone:true}),
  actualizadoEn:timestamp("actualizado_en",{withTimezone:true}).defaultNow().notNull()
 });
 
@@ -80,7 +85,6 @@ export const valesSia=pgTable("vales_sia",{
  actualizadoEn:timestamp("actualizado_en",{withTimezone:true}).defaultNow().notNull()
 });
 
-export const estadoConformidadVale=pgEnum("estado_conformidad_vale",["pendiente","conforme","observado"]);
 export const valesSiaDocumentos=pgTable("vales_sia_documentos",{
  id:uuid("id").defaultRandom().primaryKey(),
  numeroVale:varchar("numero_vale",{length:50}).references(()=>valesSia.numeroVale,{onDelete:"cascade"}).notNull().unique(),
