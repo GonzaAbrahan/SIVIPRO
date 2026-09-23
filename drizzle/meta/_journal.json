@@ -120,6 +120,13 @@
       "when": 1790210000000,
       "tag": "0016_recepciones_pdf",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1790215000000,
+      "tag": "0017_precios_sin_duplicados",
+      "breakpoints": true
     }
   ]
 }
