@@ -1,5 +1,7 @@
 ALTER TABLE "precios_vino" ADD COLUMN IF NOT EXISTS "codigo_extendido" varchar(40);
+--> statement-breakpoint
 ALTER TABLE "precios_vino" ADD COLUMN IF NOT EXISTS "publicado" boolean DEFAULT true NOT NULL;
+--> statement-breakpoint
 INSERT INTO "precios_vino" ("clave","sucursal","cosecha","zona","categoria_codigo","categoria_detalle","liquidacion","articulo_codigo","codigo_extendido","articulo_detalle","precio","porcentaje","mes","anio","publicado","actualizado_en") VALUES
 ('seed202600010000000000000000000000000000000000000000000000000000','1',2026,'GENERAL','ASOCIADO_STANDARD','Asociado- prod. Standard','2026-09-23','15659','01010080003','TINTO B',446.1,0,9,2026,true,NOW()),
 ('seed202600020000000000000000000000000000000000000000000000000000','1',2026,'GENERAL','ASOCIADO_STANDARD','Asociado- prod. Standard','2026-09-23','15658','01010080002','TINTO ANCELLOTTA',478.4,0,9,2026,true,NOW()),
