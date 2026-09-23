@@ -113,6 +113,13 @@
       "when": 1790205000000,
       "tag": "0015_precios_categorias_publicacion",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1790210000000,
+      "tag": "0016_recepciones_pdf",
+      "breakpoints": true
     }
   ]
 }

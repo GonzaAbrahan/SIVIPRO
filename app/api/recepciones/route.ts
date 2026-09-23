@@ -11,7 +11,7 @@ const input=z.object({
  codigoVariedad:z.string().max(30).optional(),organica:z.boolean().default(false),
  pesoBruto:z.number().int().positive().max(2147483647),tara:z.number().int().nonnegative(),tenorAzucar:z.string().regex(/^\d{1,6}(\.\d{1,2})?$/).optional(),
  patente:z.string().max(20).optional(),modeloVehiculo:z.string().max(60).optional(),
- conductor:z.string().max(180).optional(),tipoCosecha:z.string().max(50).optional(),
+ conductor:z.string().max(180).optional(),conductorCuil:z.string().regex(/^\d{11}$/).optional(),tipoCosecha:z.string().max(50).optional(),
  modalidad:z.string().max(50).optional(),observaciones:z.string().max(2000).optional()
 }).refine(v=>v.pesoBruto>v.tara,{message:"El peso bruto debe ser mayor que la tara"});
 async function handleGET(){
