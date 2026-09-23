@@ -72,6 +72,8 @@ export const valesSia=pgTable("vales_sia",{
  estado:varchar("estado",{length:20}).notNull(),
  titularCodigo:varchar("titular_codigo",{length:30}).notNull(),
  razonSocial:varchar("razon_social",{length:250}).notNull(),
+ productorCuit:varchar("productor_cuit",{length:13}),
+ productorInv:varchar("productor_inv",{length:40}),
  tipoCosecha:varchar("tipo_cosecha",{length:30}).notNull(),
  modoPesada:varchar("modo_pesada",{length:30}).notNull(),
  renspa:varchar("renspa",{length:80}),

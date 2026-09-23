@@ -18,6 +18,8 @@ async function handleGET(request:Request){
   ilike(valesSia.numeroVale,pattern),
   ilike(valesSia.razonSocial,pattern),
   ilike(valesSia.titularCodigo,pattern),
+  ilike(valesSia.productorCuit,pattern),
+  ilike(valesSia.productorInv,pattern),
   ilike(valesSia.obleaInv,pattern),
   ilike(valesSia.estado,pattern)
  ):undefined;
@@ -30,6 +32,8 @@ async function handleGET(request:Request){
    estado:valesSia.estado,
    titularCodigo:valesSia.titularCodigo,
    razonSocial:valesSia.razonSocial,
+   productorCuit:valesSia.productorCuit,
+   productorInv:valesSia.productorInv,
    tipoCosecha:valesSia.tipoCosecha,
    modoPesada:valesSia.modoPesada,
    renspa:valesSia.renspa,
