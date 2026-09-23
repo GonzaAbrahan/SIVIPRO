@@ -7,12 +7,14 @@ import ReceiptsPanel from "../components/receipts-panel";
 import DashboardPanel from "../components/dashboard-panel";
 import ProducerPortal from "../components/producer-portal";
 import SettlementsPanel from "../components/settlements-panel";
+import WinePricesPanel from "../components/wine-prices-panel";
+import ProducerDeliveriesPanel from "../components/producer-deliveries-panel";
 import ImportPanel from "../components/import-panel";
 import SuppliesPanel from "../components/supplies-panel";
 import AuditPanel from "../components/audit-panel";
 import UsersPanel from "../components/users-panel";
 
-type Section="Mi cuenta"|"Dashboard"|"Cooperativa"|"Productores"|"Fincas"|"Recepción INV"|"Insumos"|"Liquidaciones"|"Importación"|"Auditoría"|"Administración";
+type Section="Mi cuenta"|"Precio del vino"|"Entregas / Recepciones INV"|"Dashboard"|"Cooperativa"|"Productores"|"Fincas"|"Recepción INV"|"Insumos"|"Liquidaciones"|"Importación"|"Auditoría"|"Administración";
 const nav:Section[]=["Dashboard","Productores","Fincas","Recepción INV","Insumos","Liquidaciones","Importación","Auditoría","Administración"];
 const supplies=[["NUT-001","Nutrición","Fertilizante nitrogenado","kg"],["NUT-002","Nutrición","Fertilizante fosfatado MAP","kg"],["NUT-003","Nutrición","Sulfato de potasio","kg"],["FIT-001","Sanidad vegetal","Azufre agrícola","kg"],["FIT-002","Sanidad vegetal","Fungicida cúprico autorizado","kg"],["MIP-001","Manejo integrado","Difusores de feromonas","unidad"],["RIE-001","Riego","Manguera de goteo","metro"],["VIÑ-001","Viñedo","Alambre galvanizado","rollo"],["SEG-001","Seguridad","Elementos de protección personal","kit"]];
 const wines=[
@@ -36,10 +38,10 @@ export default function SiviproApp(){
   tecnico:["Dashboard","Productores","Fincas","Insumos"],
   tesoreria:["Dashboard","Productores","Liquidaciones"],
   consejo:["Dashboard","Productores","Fincas","Recepción INV","Insumos","Liquidaciones","Auditoría"],
-  socio:["Mi cuenta","Liquidaciones"]
+  socio:["Mi cuenta","Liquidaciones","Precio del vino","Entregas / Recepciones INV"]
  };
  const allowedSections=role?permissions[role]||[]:[];
- const visibleNavigation=role==="socio"?(["Mi cuenta","Liquidaciones"] as Section[]):nav.filter(x=>allowedSections.includes(x));
+ const visibleNavigation=role==="socio"?(["Mi cuenta","Liquidaciones","Precio del vino","Entregas / Recepciones INV"] as Section[]):nav.filter(x=>allowedSections.includes(x));
  const net=Math.max(0,gross-tare);
  const visibleSupplies=useMemo(()=>supplies.filter(x=>x.join(" ").toLowerCase().includes(search.toLowerCase())),[search]);
  const visibleWines=useMemo(()=>wines.filter(w=>(wineFilter==="Todos"||w.kind===wineFilter)&&(`${w.brand} ${w.name}`.toLowerCase().includes(search.toLowerCase()))),[wineFilter,search]);
@@ -50,6 +52,8 @@ export default function SiviproApp(){
  if(!role)return <main className="panel"><UserButton/><h1>Acceso a SIVIPRO</h1><p role="status">{accessError||"Verificando permisos…"}</p>{accessError&&<button onClick={()=>window.location.reload()}>Reintentar</button>}</main>;
  return <div className="app"><aside><div className="brand"><i>SV</i><div><b>SIVIPRO</b><span>Gestión vitivinícola</span></div></div><nav>{visibleNavigation.map(x=><button className={section===x?"active":""} onClick={()=>go(x)} key={x}><span>{x.slice(0,2).toUpperCase()}</span>{x}</button>)}</nav><div className="campaign"><small>CAMPAÑA ACTIVA</small><b>2026 / 2027</b><span>Cooperativa Productores de Junín</span></div></aside><div className="workspace"><header><div><small>COOPERATIVA PRODUCTORES DE JUNÍN</small><b>{section}</b></div><label><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar en SIVIPRO…"/></label><div className="user">{isLoaded&&isSignedIn?<><UserButton/><span><b>{user?.fullName||user?.primaryEmailAddress?.emailAddress||"Usuario"}</b><small>{role?role[0].toUpperCase()+role.slice(1):"Validando permisos…"}</small></span></>:<SignInButton mode="modal"><button className="primary">Ingresar al sistema</button></SignInButton>}</div></header><main className={section==="Cooperativa"?"publicMain":""}>
  {section==="Mi cuenta"&&<ProducerPortal/>}
+ {section==="Precio del vino"&&<WinePricesPanel/>}
+ {section==="Entregas / Recepciones INV"&&<ProducerDeliveriesPanel/>}
  {section==="Dashboard"&&<DashboardPanel/>}
 
  {section==="Cooperativa"&&<div className="institutional">
