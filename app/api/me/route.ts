@@ -31,7 +31,7 @@ export const POST = api(async () => {
   }
   // Concurrent first requests cannot elevate arbitrary users or insert duplicate identities.
   await db.insert(usuarios).values({proveedorId: identity.id, email: policy.email,
-    nombre, rol: policy.rol, activo: policy.activo}).onConflictDoNothing();
+    nombre, rol: policy.rol as "administrador"|"socio", activo: policy.activo}).onConflictDoNothing();
   const [account] = await db.select().from(usuarios).where(eq(usuarios.proveedorId, identity.id)).limit(1);
   if (!account || !account.activo) return Response.json({error: 'Tu cuenta está pendiente de habilitación por Administración.'}, {status: 403});
   await db.update(usuarios).set({ultimoAcceso: new Date()}).where(eq(usuarios.id, account.id));
