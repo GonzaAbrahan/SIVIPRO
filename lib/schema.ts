@@ -103,3 +103,17 @@ export const valesSiaDocumentos=pgTable("vales_sia_documentos",{
  creadoEn:timestamp("creado_en",{withTimezone:true}).defaultNow().notNull(),
  actualizadoEn:timestamp("actualizado_en",{withTimezone:true}).defaultNow().notNull()
 });
+
+
+export const movimientosCuentaCorriente=pgTable("cuenta_corriente_movimientos",{
+ id:uuid("id").defaultRandom().primaryKey(),
+ productorId:uuid("productor_id").references(()=>productores.id).notNull(),
+ fecha:date("fecha").notNull(),
+ tipo:varchar("tipo",{length:30}).notNull(),
+ naturaleza:varchar("naturaleza",{length:10}).notNull(),
+ concepto:varchar("concepto",{length:300}).notNull(),
+ referencia:varchar("referencia",{length:100}),
+ importeCentavos:bigint("importe_centavos",{mode:"number"}).notNull(),
+ usuarioId:varchar("usuario_id",{length:180}).notNull(),
+ creadoEn:timestamp("creado_en",{withTimezone:true}).defaultNow().notNull()
+});
