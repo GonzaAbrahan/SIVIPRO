@@ -27,9 +27,19 @@ export function api<A extends unknown[]>(handler: (request: Request, ...args: A)
         request = new Request(request.url, {method: request.method, headers: request.headers, body});
       }
       response = await handler(request, ...args);
-    } catch {
+    } catch (error) {
       const reference = crypto.randomUUID();
-      console.error('[api] operation failed', {reference, method: request.method, path: new URL(request.url).pathname});
+      const failure = error instanceof Error ? error : new Error(String(error));
+      const details = error && typeof error === 'object' ? error as Record<string, unknown> : {};
+      console.error('[api] operation failed', {
+        reference,
+        method: request.method,
+        path: new URL(request.url).pathname,
+        name: failure.name,
+        message: failure.message,
+        code: typeof details.code === 'string' ? details.code : undefined,
+        constraint: typeof details.constraint === 'string' ? details.constraint : undefined
+      });
       response = Response.json({error: 'No se pudo completar la operación. Intentá nuevamente.', referencia: reference}, {status: 500});
     }
     response.headers.set('Cache-Control', 'private, no-store');
