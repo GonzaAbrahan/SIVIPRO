@@ -17,8 +17,7 @@ async function listAccount(productorId:string){
  const sql=getSql();
  const movimientos=await sql`
   WITH movimientos AS (
-   SELECT l.id::text AS id,CASE
-     WHEN l.periodo ~ '^[0-9]{6} AS fecha,'liquidacion_sicovi'::text AS tipo,
+   SELECT l.id::text AS id,CASE WHEN l.periodo ~ '^[0-9]{6},'liquidacion_sicovi'::text AS tipo,
     ('Liquidación SICOVI '||l.tipo||'-'||l.boca||'-'||l.numero)::text AS concepto,
     (l.tipo||'-'||l.boca||'-'||l.numero)::text AS referencia,
     GREATEST(l.neto_centavos-l.descuentos_centavos-l.retencion_iva_centavos-l.ganancias_bienes_centavos-l.ingresos_brutos_centavos-l.otros_descuentos_centavos,0)::bigint AS credito_centavos,
@@ -74,12 +73,7 @@ export const POST=api(async request=>{
  if(!rows.length)return Response.json({error:"El productor no existe o está inactivo."},{status:404});
  return Response.json(rows[0],{status:201});
 });
-
-      AND substring(l.periodo,1,4)::int BETWEEN 1900 AND 2100
-      AND substring(l.periodo,5,2)::int BETWEEN 1 AND 12
-     THEN make_date(substring(l.periodo,1,4)::int,substring(l.periodo,5,2)::int,1)
-     ELSE l.actualizado_en::date
-    END AS fecha,'liquidacion_sicovi'::text AS tipo,
+ AND substring(l.periodo,1,4)::int BETWEEN 1900 AND 2100 AND substring(l.periodo,5,2)::int BETWEEN 1 AND 12 THEN make_date(substring(l.periodo,1,4)::int,substring(l.periodo,5,2)::int,1) ELSE l.actualizado_en::date END AS fecha,'liquidacion_sicovi'::text AS tipo,
     ('Liquidación SICOVI '||l.tipo||'-'||l.boca||'-'||l.numero)::text AS concepto,
     (l.tipo||'-'||l.boca||'-'||l.numero)::text AS referencia,
     GREATEST(l.neto_centavos-l.descuentos_centavos-l.retencion_iva_centavos-l.ganancias_bienes_centavos-l.ingresos_brutos_centavos-l.otros_descuentos_centavos,0)::bigint AS credito_centavos,
