@@ -134,6 +134,13 @@
       "when": 1790288000000,
       "tag": "0018_cuenta_corriente",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1790597000000,
+      "tag": "0019_gestion_contable_completa",
+      "breakpoints": true
     }
   ]
 }
