@@ -127,6 +127,13 @@
       "when": 1790215000000,
       "tag": "0017_precios_sin_duplicados",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1790288000000,
+      "tag": "0018_cuenta_corriente",
+      "breakpoints": true
     }
   ]
 }
