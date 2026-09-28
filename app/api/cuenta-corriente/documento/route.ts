@@ -18,8 +18,7 @@ export const GET=api(async request=>{
  const [producer]=await sql`SELECT id,nombre,cuit,inv,numero_socio FROM productores WHERE id=${productorId}::uuid AND estado='activo'`;
  if(!producer)return Response.json({error:"Productor no encontrado."},{status:404});
  const rows=await sql`WITH m AS (
-  SELECT l.id::text id,CASE
-     WHEN l.periodo ~ '^[0-9]{6} fecha,('Liquidación SICOVI '||l.tipo||'-'||l.boca||'-'||l.numero) concepto,
+  SELECT l.id::text id,CASE WHEN l.periodo ~ '^[0-9]{6},('Liquidación SICOVI '||l.tipo||'-'||l.boca||'-'||l.numero) concepto,
    GREATEST(l.neto_centavos-l.descuentos_centavos-l.retencion_iva_centavos-l.ganancias_bienes_centavos-l.ingresos_brutos_centavos-l.otros_descuentos_centavos,0)::bigint credito,0::bigint debito
   FROM liquidaciones_sia l WHERE l.productor_id=${productorId}::uuid
   UNION ALL SELECT l.id::text,COALESCE(l.confirmado_en,l.creado_en)::date,l.detalle,l.total_centavos,0::bigint FROM liquidaciones l WHERE l.productor_id=${productorId}::uuid AND l.estado='emitida'
@@ -37,12 +36,7 @@ export const GET=api(async request=>{
  pdf.setTitle(`Estado de cuenta - ${clean(producer.nombre)}`);pdf.setAuthor("SIVIPRO");
  const bytes=await pdf.save();return new Response(Buffer.from(bytes),{headers:{"Content-Type":"application/pdf","Content-Disposition":`inline; filename="estado-cuenta-${String(producer.numero_socio||producer.id).replace(/[^a-zA-Z0-9-]/g,"")}.pdf"`,"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"}});
 });
-
-      AND substring(l.periodo,1,4)::int BETWEEN 1900 AND 2100
-      AND substring(l.periodo,5,2)::int BETWEEN 1 AND 12
-     THEN make_date(substring(l.periodo,1,4)::int,substring(l.periodo,5,2)::int,1)
-     ELSE l.actualizado_en::date
-    END fecha,('Liquidación SICOVI '||l.tipo||'-'||l.boca||'-'||l.numero) concepto,
+ AND substring(l.periodo,1,4)::int BETWEEN 1900 AND 2100 AND substring(l.periodo,5,2)::int BETWEEN 1 AND 12 THEN make_date(substring(l.periodo,1,4)::int,substring(l.periodo,5,2)::int,1) ELSE l.actualizado_en::date END fecha,('Liquidación SICOVI '||l.tipo||'-'||l.boca||'-'||l.numero) concepto,
    GREATEST(l.neto_centavos-l.descuentos_centavos-l.retencion_iva_centavos-l.ganancias_bienes_centavos-l.ingresos_brutos_centavos-l.otros_descuentos_centavos,0)::bigint credito,0::bigint debito
   FROM liquidaciones_sia l WHERE l.productor_id=${productorId}::uuid
   UNION ALL SELECT l.id::text,COALESCE(l.confirmado_en,l.creado_en)::date,l.detalle,l.total_centavos,0::bigint FROM liquidaciones l WHERE l.productor_id=${productorId}::uuid AND l.estado='emitida'
