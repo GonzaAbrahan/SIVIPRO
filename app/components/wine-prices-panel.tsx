@@ -22,6 +22,7 @@ export default function WinePricesPanel(){
   <section className="panel modulePanel">
    <div className="modulePanelHeader"><div><small>LISTAS DE PRECIOS</small><h2>Valores vigentes</h2></div><label className="moduleSearch">Buscar producto<input value={query} onChange={event=>setQuery(event.target.value)} placeholder="Código, nombre o cosecha"/></label></div>
    <div className="priceCategoryTabs" aria-label="Categorías de precios">{categories.map(([code,name])=><button type="button" key={code} className={category===code?"active":""} aria-pressed={category===code} onClick={()=>setCategory(code)}>{name}</button>)}</div>
+   {category&&<div className="activePriceCategory"><span>Categoría seleccionada</span><b>{categories.find(([code])=>code===category)?.[1]||category}</b><small>{visible.length} precios correspondientes a esta lista</small></div>}
    {visible.length?<div className="tablePanel"><table><thead><tr><th>Código corto</th><th>Código extendido</th><th>Artículo</th><th>Cosecha</th><th>Precio</th></tr></thead><tbody>{visible.map(item=><tr key={`${item.categoriaCodigo}-${item.articuloCodigo}-${item.cosecha}`}><td>{item.articuloCodigo}</td><td>{item.codigoExtendido||"—"}</td><td><b>{item.articuloDetalle}</b></td><td>{item.cosecha}</td><td><b>{money(item.precio)}</b></td></tr>)}</tbody></table></div>:<div className="moduleEmpty"><b>Sin precios publicados</b><span>{prices.length?"Probá con otra categoría o búsqueda.":"La cooperativa todavía no publicó una lista para este período."}</span></div>}
   </section>
  </div>;
