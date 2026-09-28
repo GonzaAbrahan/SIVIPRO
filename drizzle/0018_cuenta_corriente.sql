@@ -13,4 +13,5 @@ CREATE TABLE IF NOT EXISTS cuenta_corriente_movimientos (
  CONSTRAINT cuenta_corriente_naturaleza_valida CHECK (naturaleza IN ('credito','debito')),
  CONSTRAINT cuenta_corriente_importe_positivo CHECK (importe_centavos > 0)
 );
+--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS cuenta_corriente_productor_fecha_idx ON cuenta_corriente_movimientos(productor_id,fecha DESC,creado_en DESC);
