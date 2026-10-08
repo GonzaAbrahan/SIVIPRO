@@ -6,139 +6,31 @@ import {requireRoles} from "@/lib/authz";
 import {liquidacionesSia,productores} from "@/lib/schema";
 
 export const runtime="nodejs";
+const COOP={nombre:"COOPERATIVA DE PRODUCTORES DE JUNIN LTDA.",cuit:"30-50301887-6",inv:"D-71160",domicilio:"Junin, Mendoza"};
+const ink=rgb(.06,.06,.06),gray=rgb(.84,.84,.84),light=rgb(.94,.94,.94);
+const clean=(v:unknown)=>String(v??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^\x20-\x7E\xA0-\xFF]/g," ");
+const money=(v:number)=>new Intl.NumberFormat("es-AR",{style:"currency",currency:"ARS"}).format(v/100).replace(/[\u00a0\u202f]/g," ");
+const cuit=(v:string|null)=>{const d=(v||"").replace(/\D/g,"");return d.length===11?d.replace(/(\d{2})(\d{8})(\d)/,"$1-$2-$3"):v||"No informado";};
+const date=(v:Date)=>new Intl.DateTimeFormat("es-AR",{day:"2-digit",month:"2-digit",year:"numeric",timeZone:"America/Argentina/Mendoza"}).format(v);
+const period=(v:string)=>`${v.slice(4,6)}/${v.slice(0,4)}`;
+function text(p:PDFPage,f:PDFFont,v:unknown,x:number,y:number,s=7,max=520,right=false){let o=clean(v);while(o&&f.widthOfTextAtSize(o,s)>max)o=o.slice(0,-1);const w=f.widthOfTextAtSize(o,s);p.drawText(o,{x:right?x-w:x,y,size:s,font:f,color:ink});}
+function rect(p:PDFPage,x:number,y:number,w:number,h:number,fill?:ReturnType<typeof rgb>,bw=.55){p.drawRectangle({x,y,width:w,height:h,color:fill,borderColor:ink,borderWidth:bw});}
+function band(p:PDFPage,b:PDFFont,v:string,y:number){rect(p,24,y,547,17,gray);text(p,b,v,29,y+5,7.3,530);}
+function row(p:PDFPage,f:PDFFont,b:PDFFont,vals:unknown[],ws:number[],y:number,h=20,head=false){let x=24;for(let i=0;i<ws.length;i++){rect(p,x,y,ws[i],h,head?light:undefined,.45);text(p,head?b:f,vals[i],x+3,y+(h-7)/2,head?6.1:6.5,ws[i]-6);x+=ws[i];}}
+function header(p:PDFPage,f:PDFFont,b:PDFFont,item:any){rect(p,24,768,547,54);text(p,b,COOP.nombre,31,803,11,330);text(p,f,`C.U.I.T.: ${COOP.cuit}   I.N.V.: ${COOP.inv}`,31,790);text(p,f,COOP.domicilio,31,779);text(p,b,"LIQUIDACION CUOTA AJUSTABLE",564,802,10.5,230,true);text(p,b,`Nro. ${item.tipo}-${item.boca}-${item.numero}`,564,787,8,220,true);text(p,f,`Periodo: ${period(item.periodo)}   Cuota: ${item.cuota}`,564,776,6.5,220,true);}
 
-const COOPERATIVA={
- nombre:"COOPERATIVA DE PRODUCTORES DE JUNIN LTDA.",
- cuit:"30-50301887-6",
- inv:"D-71160",
- domicilio:"Junin, Mendoza",
-};
-
-const money=(value:number)=>new Intl.NumberFormat("es-AR",{style:"currency",currency:"ARS",minimumFractionDigits:2}).format(value/100).replace(/[\u00a0\u202f]/g," ");
-const clean=(value:unknown)=>String(value??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^\x20-\x7E\xA0-\xFF]/g," ");
-const formatCuit=(value:string|null)=>{
- const digits=(value||"").replace(/\D/g,"");
- return digits.length===11?digits.replace(/(\d{2})(\d{8})(\d)/,"$1-$2-$3"):value||"No informado";
-};
-const formatDate=(value:Date)=>new Intl.DateTimeFormat("es-AR",{day:"2-digit",month:"2-digit",year:"numeric",timeZone:"America/Argentina/Mendoza"}).format(value);
-const period=(value:string)=>`${value.slice(4,6)}/${value.slice(0,4)}`;
-
-function drawText(page:PDFPage,font:PDFFont,value:unknown,x:number,y:number,size=8,color=rgb(.06,.09,.08),maxWidth?:number){
- let output=clean(value);
- if(maxWidth){while(output.length&&font.widthOfTextAtSize(output,size)>maxWidth)output=output.slice(0,-1);if(output!==clean(value))output=output.slice(0,-3)+"...";}
- page.drawText(output,{x,y,size,font,color});
+async function handle(_r:Request,{params}:{params:Promise<{id:string}>}){
+ const auth=await requireRoles(["administrador","tesoreria","consejo","socio"]);if(!auth.ok)return Response.json({error:auth.error},{status:auth.status});
+ const {id}=await params,db=getDb();const [r]=await db.select({liquidacion:liquidacionesSia,productor:productores.nombre,cuit:productores.cuit,inv:productores.inv,numeroSocio:productores.numeroSocio,domicilio:productores.domicilio}).from(liquidacionesSia).leftJoin(productores,eq(liquidacionesSia.productorId,productores.id)).where(eq(liquidacionesSia.id,id)).limit(1);
+ if(!r)return Response.json({error:"Liquidacion no encontrada."},{status:404});if(auth.usuario.rol==="socio"&&r.liquidacion.productorId!==auth.usuario.productorId)return Response.json({error:"Documento no autorizado."},{status:403});
+ const i=r.liquidacion,pdf=await PDFDocument.create(),f=await pdf.embedFont(StandardFonts.Helvetica),b=await pdf.embedFont(StandardFonts.HelveticaBold),p=pdf.addPage([595.28,841.89]);pdf.setTitle(`Liquidacion ${i.tipo}-${i.boca}-${i.numero}`);pdf.setAuthor(COOP.nombre);pdf.setSubject("Liquidacion historica migrada de SICOVI");header(p,f,b,i);
+ band(p,b,"COMPRADOR / PRODUCTOR",744);rect(p,24,682,274,62);rect(p,298,682,273,62);text(p,b,COOP.nombre,30,728,7,260);text(p,f,`CUIT: ${COOP.cuit}`,30,714);text(p,f,`INV: ${COOP.inv}`,30,702);text(p,f,COOP.domicilio,30,690);text(p,b,r.productor||i.detalle,304,728,7,258);text(p,f,`CUIT: ${cuit(r.cuit)}`,304,714);text(p,f,`INV: ${r.inv||"No informado"}`,304,702);text(p,f,`SOCIO: ${r.numeroSocio||"Pendiente"} - ${r.domicilio||"Domicilio no informado"}`,304,690,6.4,258);
+ band(p,b,"CONDICIONES DE LA OPERACION",654);row(p,f,b,["CODIGO SICOVI","PERIODO","CUOTA","TIPO","BOCA","NUMERO"],[107,84,70,70,70,146],634,20,true);row(p,f,b,[i.maestro,period(i.periodo),i.cuota,i.tipo,i.boca,i.numero],[107,84,70,70,70,146],614);
+ band(p,b,"OPERACION",580);row(p,f,b,["CONCEPTO","BASE / NETO","ALICUOTA IVA","IMPORTE IVA","TOTAL OPERACION"],[177,100,85,85,100],560,20,true);const ivaRate=i.netoCentavos?i.ivaCentavos/i.netoCentavos*100:0;row(p,f,b,[i.detalle||"Liquidacion importada",money(i.netoCentavos),`${ivaRate.toLocaleString("es-AR",{maximumFractionDigits:2})}%`,money(i.ivaCentavos),money(i.totalCentavos)],[177,100,85,85,100],530,30);
+ band(p,b,"DEDUCCIONES",494);row(p,f,b,["CONCEPTO","DETALLE","BASE CALCULO","IMPORTE"],[145,185,105,112],474,20,true);let y=454;const ds:[[string,number],[string,number],[string,number],[string,number],[string,number]]=[["Descuentos",i.descuentosCentavos],["Retencion IVA",i.retencionIvaCentavos],["Ganancias - bienes",i.gananciasBienesCentavos],["Ingresos brutos",i.ingresosBrutosCentavos],["Otros descuentos",i.otrosDescuentosCentavos]];for(const d of ds){row(p,f,b,[d[0],"Dato historico SICOVI",money(i.netoCentavos),money(d[1])],[145,185,105,112],y);y-=20;}
+ const ded=ds.reduce((a,d)=>a+d[1],0),saldo=i.netoCentavos-ded;y-=14;band(p,b,"IMPORTES TOTALES DE LA LIQUIDACION",y);y-=20;row(p,f,b,["TOTAL OPERACION","IVA","NETO","TOTAL DEDUCCIONES","SALDO"],[105,100,105,122,115],y,22,true);y-=30;row(p,f,b,[money(i.totalCentavos),money(i.ivaCentavos),money(i.netoCentavos),money(ded),money(saldo)],[105,100,105,122,115],y,32);
+ y-=48;text(p,b,"ORIGEN:",27,y,7,60);text(p,f,"Liquidacion historica migrada desde SICOVI. Se conservan sin alteracion los importes de origen.",82,y,7,478);y-=20;text(p,b,"CONFORMIDAD:",27,y,7,80);text(p,f,`Estado ${String(i.estadoConformidad).toUpperCase()}${i.revisadoEn?` - Revision ${date(i.revisadoEn)}`:""}`,108,y,7,450);if(i.observacion){y-=18;text(p,b,"OBSERVACION:",27,y,7,78);text(p,f,i.observacion,106,y,7,450);}
+ p.drawLine({start:{x:45,y:83},end:{x:250,y:83},thickness:.65,color:ink});p.drawLine({start:{x:336,y:83},end:{x:550,y:83},thickness:.65,color:ink});text(p,b,"RECIBI CONFORME - PRODUCTOR",65,67,7,180);text(p,b,"COOPERATIVA - FIRMA Y SELLO",355,67,7,180);text(p,f,`Trazabilidad SIVIPRO: ${i.id}`,24,36,6,420);text(p,b,"COMPROBANTE INTERNO - NO FISCAL",571,19,6.5,250,true);
+ const bytes=await pdf.save();return new Response(Buffer.from(bytes),{headers:{"Content-Type":"application/pdf","Content-Disposition":`inline; filename="liquidacion-${i.tipo}-${i.boca}-${i.numero}.pdf"`,"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"}});
 }
-function section(page:PDFPage,bold:PDFFont,title:string,y:number){
- page.drawRectangle({x:36,y:y-2,width:523,height:20,color:rgb(.84,.87,.85),borderColor:rgb(.22,.27,.25),borderWidth:.7});
- drawText(page,bold,title,42,y+4,8,rgb(.03,.09,.06));
-}
-function cell(page:PDFPage,font:PDFFont,bold:PDFFont,label:string,value:unknown,x:number,y:number,width:number,height=31){
- page.drawRectangle({x,y,width,height,borderColor:rgb(.35,.39,.37),borderWidth:.55});
- drawText(page,bold,label.toUpperCase(),x+6,y+height-11,6.3,rgb(.32,.37,.34),width-12);
- drawText(page,font,value||"No informado",x+6,y+8,8,rgb(.04,.07,.06),width-12);
-}
-function tableRow(page:PDFPage,font:PDFFont,bold:PDFFont,values:string[],widths:number[],y:number,header=false,height=20){
- let x=36;
- for(let index=0;index<values.length;index++){
-  page.drawRectangle({x,y,width:widths[index],height,color:header?rgb(.9,.92,.91):rgb(1,1,1),borderColor:rgb(.38,.42,.4),borderWidth:.5});
-  drawText(page,header?bold:font,values[index],x+4,y+(height-7.5)/2,header?6.2:7.2,rgb(.04,.07,.06),widths[index]-8);
-  x+=widths[index];
- }
-}
-
-async function handleGET(_request:Request,{params}:{params:Promise<{id:string}>}){
- try{
-  const access=await requireRoles(["administrador","tesoreria","consejo","socio"]);
-  if(!access.ok)return Response.json({error:access.error},{status:access.status});
-  const {id}=await params,db=getDb();
-  const [row]=await db.select({
-   liquidacion:liquidacionesSia,
-   productor:productores.nombre,
-   cuit:productores.cuit,
-   inv:productores.inv,
-   numeroSocio:productores.numeroSocio,
-   domicilio:productores.domicilio,
-  }).from(liquidacionesSia).leftJoin(productores,eq(liquidacionesSia.productorId,productores.id)).where(eq(liquidacionesSia.id,id)).limit(1);
-  if(!row)return Response.json({error:"Liquidacion no encontrada."},{status:404});
-  if(access.usuario.rol==="socio"&&row.liquidacion.productorId!==access.usuario.productorId)return Response.json({error:"Documento no autorizado."},{status:403});
-
-  const item=row.liquidacion;
-  const pdf=await PDFDocument.create();
-  pdf.setTitle(`Liquidacion ${item.tipo}-${item.boca}-${item.numero}`);
-  pdf.setAuthor("SIVIPRO - Cooperativa de Productores de Junin Ltda.");
-  pdf.setSubject("Liquidacion privada del productor");
-  const page=pdf.addPage([595.28,841.89]);
-  const regular=await pdf.embedFont(StandardFonts.Helvetica);
-  const bold=await pdf.embedFont(StandardFonts.HelveticaBold);
-  const green=rgb(.035,.22,.15),gold=rgb(.72,.55,.27),ink=rgb(.04,.08,.06),muted=rgb(.34,.4,.37);
-
-  page.drawRectangle({x:0,y:777,width:595.28,height:64,color:green});
-  page.drawRectangle({x:36,y:792,width:40,height:34,color:gold});
-  drawText(page,bold,"SV",47,802,15,rgb(1,1,1));
-  drawText(page,bold,"SIVIPRO",88,808,18,rgb(1,1,1));
-  drawText(page,regular,COOPERATIVA.nombre,88,791,7.5,rgb(.84,.91,.87));
-  drawText(page,bold,"LIQUIDACION DEL PRODUCTOR",333,806,12,rgb(1,1,1));
-  drawText(page,regular,`Emitido: ${formatDate(new Date())}`,421,789,7,rgb(.84,.91,.87));
-
-  page.drawRectangle({x:36,y:733,width:523,height:31,borderColor:rgb(.28,.34,.31),borderWidth:.7});
-  drawText(page,bold,`COMPROBANTE ${item.tipo}-${item.boca}-${item.numero}`,43,751,9,green);
-  drawText(page,regular,`Periodo ${period(item.periodo)}  |  Cuota ${item.cuota}  |  Secuencial ${item.secuencial}`,43,738,7.5,muted);
-  drawText(page,bold,"DOCUMENTO PRIVADO - NO ES COMPROBANTE AFIP",341,742,6.5,rgb(.48,.24,.12));
-
-  section(page,bold,"DATOS DE LAS PARTES",705);
-  cell(page,regular,bold,"Cooperativa",COOPERATIVA.nombre,36,651,261,48);
-  cell(page,regular,bold,"Productor",row.productor||item.detalle,298,651,261,48);
-  cell(page,regular,bold,"CUIT",COOPERATIVA.cuit,36,619,130);
-  cell(page,regular,bold,"Inscripcion INV",COOPERATIVA.inv,166,619,131);
-  cell(page,regular,bold,"CUIT",formatCuit(row.cuit),298,619,130);
-  cell(page,regular,bold,"Inscripcion INV",row.inv||"No informada",428,619,131);
-  cell(page,regular,bold,"Domicilio",COOPERATIVA.domicilio,36,587,261);
-  cell(page,regular,bold,"Socio / domicilio",[`Nro. ${row.numeroSocio||"pendiente"}`,row.domicilio].filter(Boolean).join(" - "),298,587,261);
-
-  section(page,bold,"CONDICIONES DE LA LIQUIDACION",558);
-  tableRow(page,regular,bold,["Codigo SICOVI","Periodo","Cuota","Tipo","Boca","Numero"],[100,86,76,76,76,109],532,true);
-  tableRow(page,regular,bold,[item.maestro,period(item.periodo),item.cuota,item.tipo,item.boca,item.numero],[100,86,76,76,76,109],512,false);
-
-  section(page,bold,"IMPORTES DE LA OPERACION",480);
-  tableRow(page,regular,bold,["Concepto","Base / importe","Alícuota","Importe"],[212,122,80,109],454,true);
-  tableRow(page,regular,bold,["Total de la operación",money(item.totalCentavos),"",""],[212,122,80,109],434);
-  const ivaRate=item.netoCentavos?item.ivaCentavos/item.netoCentavos*100:0;
-  tableRow(page,regular,bold,["IVA",money(item.netoCentavos),`${ivaRate.toLocaleString("es-AR",{maximumFractionDigits:2})}%`,money(item.ivaCentavos)],[212,122,80,109],414);
-  tableRow(page,regular,bold,["Neto sin IVA",money(item.netoCentavos),"",money(item.netoCentavos)],[212,122,80,109],394);
-
-  section(page,bold,"DEDUCCIONES Y RETENCIONES",362);
-  tableRow(page,regular,bold,["Concepto","Detalle / certificado","Base de calculo","Importe"],[190,143,95,95],336,true);
-  const deductionRows:Array<[string,string,string,string]>=[
-   ["Descuentos","Importado de SICOVI",money(item.netoCentavos),money(item.descuentosCentavos)],
-   ["Retencion IVA","Importado de SICOVI",money(item.netoCentavos),money(item.retencionIvaCentavos)],
-   ["Ganancias - bienes","Importado de SICOVI",money(item.netoCentavos),money(item.gananciasBienesCentavos)],
-   ["Ingresos brutos","Importado de SICOVI",money(item.netoCentavos),money(item.ingresosBrutosCentavos)],
-   ["Otros descuentos","Importado de SICOVI",money(item.netoCentavos),money(item.otrosDescuentosCentavos)],
-  ];
-  let y=316;for(const deduction of deductionRows){tableRow(page,regular,bold,deduction,[190,143,95,95],y);y-=20;}
-
-  const deductions=item.descuentosCentavos+item.retencionIvaCentavos+item.gananciasBienesCentavos+item.ingresosBrutosCentavos+item.otrosDescuentosCentavos;
-  const result=item.netoCentavos-deductions;
-  section(page,bold,"RESUMEN DE LA LIQUIDACION",194);
-  page.drawRectangle({x:36,y:117,width:523,height:69,color:rgb(.95,.97,.96),borderColor:green,borderWidth:1});
-  drawText(page,bold,"TOTAL OPERACION",48,168,6.5,muted);drawText(page,bold,money(item.totalCentavos),48,149,11,ink);
-  drawText(page,bold,"IVA",184,168,6.5,muted);drawText(page,bold,money(item.ivaCentavos),184,149,11,ink);
-  drawText(page,bold,"NETO",294,168,6.5,muted);drawText(page,bold,money(item.netoCentavos),294,149,11,green);
-  drawText(page,bold,"DEDUCCIONES",408,168,6.5,muted);drawText(page,bold,money(deductions),408,149,11,ink);
-  drawText(page,bold,"SALDO SEGUN DATOS IMPORTADOS",48,128,6.5,muted);drawText(page,bold,money(result),184,126,10,result<0?rgb(.65,.16,.12):green);
-
-  drawText(page,bold,"CONFORMIDAD DIGITAL",36,94,7,green);
-  drawText(page,regular,"El productor puede registrar Conforme u Observar desde su portal privado SIVIPRO.",36,81,7.2,muted);
-  drawText(page,bold,`Estado: ${item.estadoConformidad.toUpperCase()}`,36,67,7.5,ink);
-  if(item.revisadoEn)drawText(page,regular,`Revision: ${formatDate(item.revisadoEn)}`,126,67,7.2,muted);
-  if(item.observacion)drawText(page,regular,`Observacion: ${item.observacion}`,36,54,7,muted,515);
-  page.drawLine({start:{x:36,y:38},end:{x:559,y:38},thickness:.5,color:rgb(.72,.76,.74)});
-  drawText(page,regular,"Generado por SIVIPRO con datos importados de SICOVI y del padron de productores.",36,25,6.5,muted);
-  drawText(page,regular,`ID: ${item.id}`,36,14,5.8,muted);
-
-  const bytes=await pdf.save();
-  return new Response(Buffer.from(bytes),{headers:{"Content-Type":"application/pdf","Content-Disposition":`inline; filename="liquidacion-${item.tipo}-${item.boca}-${item.numero}.pdf"`,"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"}});
- }catch(error){console.error("[pdf] liquidacion generation failed",error);throw error;}
-}
-
-export const GET=api(handleGET);
+export const GET=api(handle);
