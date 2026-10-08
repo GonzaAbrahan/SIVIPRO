@@ -49,7 +49,7 @@ const payload=z.object({entidad:z.enum(["productores","fincas","recepciones","vi
 
 export const POST=api(async request=>{
  const access=await requireRoles(["administrador"]);if(!access.ok)return Response.json({error:access.error},{status:access.status});
- const parsed=payload.safeParse(await request.json());if(!parsed.success)return Response.json({error:"Archivo vacío, formato incorrecto o más de 1.000 registros."},{status:400});
+ const parsed=payload.safeParse(await request.json());if(!parsed.success)return Response.json({error:"Archivo vacío, formato incorrecto o más de 3.000 registros."},{status:400});
  const {entidad,filas,confirmar}=parsed.data,db=getDb();
  const errors:string[]=[];
  const records=filas.map((r,i)=>{const schema=entidad==="productores"?producer:entidad==="fincas"?farm:entidad==="recepciones"?receipt:entidad==="liquidaciones"?settlement:entidad==="liquidaciones_sia"?siaSettlement:entidad==="precios_vino"?winePrice:entidad==="vales_sia"?valeSia:vineyard;const result=schema.safeParse(Object.fromEntries(Object.entries(r).filter(([,v])=>v!=="")));if(!result.success){errors.push(`Fila ${i+2}: ${result.error.issues.map(e=>e.path.join(".")+": "+e.message).join("; ")}`);return null;}return result.data;});
@@ -139,7 +139,8 @@ export const POST=api(async request=>{
    seen.add(record.secuencial);
    if(Math.abs(record.total-record.iva-record.neto)>0.01)warnings.push(`Secuencial ${record.secuencial}: Total no coincide con IVA + Neto.`);
    const deductions=record.descuentos+record.retencionIva+record.gananciasBienes+record.ingresosBrutos+record.otrosDescuentos;
-   if(Math.abs(record.neto-deductions)>0.01)warnings.push(`Secuencial ${record.secuencial}: Neto no coincide con la suma de descuentos y retenciones.`);
+   if(deductions<0)errors.push(`Fila ${index+2}: las deducciones no pueden ser negativas`);
+   if(deductions>record.neto+0.01)warnings.push(`Secuencial ${record.secuencial}: las deducciones superan el neto informado.`);
   }
   if(errors.length)return Response.json({valido:false,errores:errors.slice(0,100)},{status:422});
   const [existing,owners]=await Promise.all([
