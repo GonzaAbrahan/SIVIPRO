@@ -595,3 +595,45 @@ nav button{position:relative}nav button em{margin-left:auto;min-width:20px;heigh
 .app .dashboardActionGrid button>strong{font-size:16px;color:#8aa194}
 @media(max-width:1100px){.app .dashboardActionGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.app .dashboardActions{padding:17px}.app .dashboardSectionHeading{align-items:flex-start;flex-direction:column}.app .dashboardActionGrid{grid-template-columns:minmax(0,1fr)}}
+
+/* Cierre institucional: accesibilidad, navegación y legibilidad responsive */
+.publicSite{scroll-behavior:smooth}
+.publicSite section[id]{scroll-margin-top:96px}
+.publicSite .publicHeader{background:rgba(8,31,23,.94);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 1px 0 #ffffff12}
+.publicSite .publicHeader nav{min-width:0}
+.publicSite .publicHeader nav a{white-space:nowrap;transition:color .18s ease}
+.publicSite .publicHeader nav a:hover,.publicSite .publicHeader nav a:focus-visible{color:#e0c58d;text-decoration:underline;text-underline-offset:5px}
+.publicSite a:focus-visible{outline:3px solid #d6b573;outline-offset:4px}
+.publicSite .skipLink{position:fixed;left:12px;top:10px;z-index:100;padding:10px 14px;background:#fff;color:#10382b;transform:translateY(-160%);font-weight:800}
+.publicSite .skipLink:focus{transform:translateY(0)}
+.publicSite .publicHeroContent{padding-top:120px}
+.publicSite .publicContact a,.publicSite .publicFooter a{overflow-wrap:anywhere}
+@media(max-width:1180px){
+ .publicSite .publicHeader{gap:16px;padding-left:20px;padding-right:20px}
+ .publicSite .publicHeader nav{display:flex;gap:12px;overflow-x:auto;max-width:46vw;scrollbar-width:none}
+ .publicSite .publicHeader nav::-webkit-scrollbar{display:none}
+ .publicSite .publicHeader nav a{font-size:10px}
+}
+@media(max-width:760px){
+ .publicSite .publicHeader{height:72px;gap:10px;padding:0 12px}
+ .publicSite .publicBrand{flex:0 0 auto;margin-right:0}
+ .publicSite .publicBrand>span{width:34px;height:34px;font-size:11px}
+ .publicSite .publicBrand div{display:none}
+ .publicSite .publicHeader nav{flex:1;max-width:none;gap:12px}
+ .publicSite .publicHeader nav a{display:none;font-size:10px}
+ .publicSite .publicHeader nav a:nth-child(1),.publicSite .publicHeader nav a:nth-child(3),.publicSite .publicHeader nav a:nth-child(6),.publicSite .publicHeader nav a:nth-child(10){display:block}
+ .publicSite .systemAccess{white-space:nowrap;padding:9px 10px;font-size:9px}
+ .publicSite .publicHero{min-height:620px;height:100svh}
+ .publicSite .publicHeroContent{padding:0 22px 70px}
+ .publicSite .publicHero h1{font-size:clamp(42px,11vw,64px)}
+ .publicSite .publicHeroContent p{max-width:34rem}
+ .publicSite .publicStatement{padding:80px 24px}
+ .publicSite .publicHistory>div:last-child{padding:68px 24px}
+ .publicSite .publicProducers{min-height:500px}
+ .publicSite .publicProducers>div{padding:32px 24px}
+ .publicSite .publicFooter{gap:28px}
+}
+@media(prefers-reduced-motion:reduce){
+ .publicSite{scroll-behavior:auto}
+ .publicSite *{scroll-behavior:auto!important;transition:none!important;animation:none!important}
+}
