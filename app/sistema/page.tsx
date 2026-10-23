@@ -57,7 +57,7 @@ export default function SiviproApp(){
  {section==="Precio del vino"&&<WinePricesPanel/>}
  {section==="Cuenta corriente"&&<CurrentAccountPanel role={role}/>}
  {section==="Entregas / Recepciones INV"&&<ProducerDeliveriesPanel/>}
- {section==="Dashboard"&&<DashboardPanel/>}
+ {section==="Dashboard"&&<DashboardPanel onNavigate={s=>{if(visibleNavigation.includes(s as Section))go(s as Section)}}/>}
 
  {section==="Cooperativa"&&<div className="institutional">
   <section className="coopHero"><div className="coopHeroShade"><small>74 AÑOS DE TRADICIÓN VITIVINÍCOLA</small><h1>La fuerza de producir juntos</h1><p>Desde Junín, familias productoras transforman el trabajo de cada vendimia en futuro compartido.</p><div className="heroActions"><button onClick={()=>{window.location.href="/#tienda"}}>Descubrir nuestros vinos</button><a href="https://www.instagram.com/coopdeproductores/" target="_blank" rel="noreferrer">Seguinos en Instagram ↗</a></div></div><div className="heroSeal"><b>74</b><span>años de<br/>tradición</span></div></section>
