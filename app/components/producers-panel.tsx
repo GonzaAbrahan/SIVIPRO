@@ -53,8 +53,8 @@ export default function ProducersPanel({role}:{role:string|null}){
  return <><div className="title"><div><h1>Productores asociados</h1><p>Padrón oficial y productores recuperados de las importaciones de SIA Coop.</p></div>{canEdit&&<button className="primary" onClick={startCreate}>Agregar productor</button>}</div>
   {message&&<div className="notice"><b>Productores</b><span>{message}</span></div>}
   <section className="panel tablePanel"><table><thead><tr><th>Socio</th><th>Nombre / razón social</th><th>CUIT</th><th>INV</th><th>Contacto</th><th>WhatsApp</th><th>Estado</th><th>Acciones</th></tr></thead>
-   <tbody>{loading?<tr><td colSpan={8}>Consultando PostgreSQL…</td></tr>:rows.length===0?<tr><td colSpan={7}><div className="empty"><div className="emptyIcon">＋</div><h3>Padrón pendiente de importación</h3><p>No hay productores ficticios. Registre el primer productor real o importe el padrón oficial.</p></div></td></tr>:rows.map(p=><tr key={p.id}>
-    <td>{p.numeroSocio||"Pendiente"}</td><td>{p.nombre}</td><td>{p.cuit||<span className="pending">Pendiente</span>}</td><td>{p.inv||"Pendiente"}</td><td>{p.telefono||p.email||"Pendiente"}</td>
+   <tbody>{loading?<tr><td colSpan={8}>Consultando PostgreSQL…</td></tr>:rows.length===0?<tr><td colSpan={8}><div className="empty"><div className="emptyIcon">＋</div><h3>Padrón pendiente de importación</h3><p>No hay productores ficticios. Registre el primer productor real o importe el padrón oficial.</p></div></td></tr>:rows.map(p=><tr key={p.id}>
+    <td>{p.numeroSocio||"Pendiente"}</td><td>{p.nombre}</td><td>{p.cuit||<span className="pending">Pendiente</span>}</td><td>{p.inv||"Pendiente"}</td><td>{p.telefono||p.email||"Pendiente"}</td><td>{p.whatsappOptIn?"Autorizado":"Sin autorización"}</td>
     <td><span className={p.estado==="activo"?"ok":"pending"}>{p.estado}</span></td>
     <td>{canEdit&&<button type="button" onClick={()=>startEdit(p)}>Editar</button>} {canDisable&&p.estado==="activo"&&<button type="button" onClick={()=>disable(p)}>Dar de baja</button>}</td>
    </tr>)}</tbody></table></section>
