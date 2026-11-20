@@ -35,9 +35,8 @@ export const POST=api(async request=>{
  if(!item.whatsapp_opt_in)return Response.json({error:"El productor todavía no autorizó recibir liquidaciones por WhatsApp. Registrá su consentimiento en la ficha."},{status:409});
  const to=normalizePhone(String(item.telefono||""));
  if(to.length<11||to.length>15)return Response.json({error:"El teléfono del productor no tiene un formato móvil válido. Actualizalo en su ficha."},{status:422});
- const existing=await sql`SELECT estado FROM whatsapp_liquidaciones WHERE tipo_liquidacion=${tipo} AND liquidacion_id=${id}::uuid LIMIT 1`;
- if(existing[0]&&["enviado","entregado","leido"].includes(existing[0].estado))return Response.json({error:"Esta liquidación ya fue enviada por WhatsApp."},{status:409});
- await sql`INSERT INTO whatsapp_liquidaciones(tipo_liquidacion,liquidacion_id,productor_id,telefono,periodo,importe_centavos,estado,solicitado_por,error) VALUES(${tipo},${id}::uuid,${item.productor_id}::uuid,${to},${item.periodo},${Number(item.importe_centavos)},'pendiente',${access.usuario.proveedorId},NULL) ON CONFLICT(tipo_liquidacion,liquidacion_id) DO UPDATE SET estado='pendiente',telefono=EXCLUDED.telefono,error=NULL,solicitado_por=EXCLUDED.solicitado_por,actualizado_en=now()`;
+ const reservation=await sql`INSERT INTO whatsapp_liquidaciones(tipo_liquidacion,liquidacion_id,productor_id,telefono,periodo,importe_centavos,estado,solicitado_por,error) VALUES(${tipo},${id}::uuid,${item.productor_id}::uuid,${to},${item.periodo},${Number(item.importe_centavos)},'pendiente',${access.usuario.proveedorId},NULL) ON CONFLICT(tipo_liquidacion,liquidacion_id) DO UPDATE SET estado='pendiente',telefono=EXCLUDED.telefono,error=NULL,solicitado_por=EXCLUDED.solicitado_por,actualizado_en=now() WHERE whatsapp_liquidaciones.estado='error' RETURNING id`;
+ if(!reservation.length)return Response.json({error:"Esta liquidación ya fue enviada o tiene un envío pendiente."},{status:409});
  const pdfPath=tipo==="operativa"?`/api/liquidaciones-operativas/${id}/documento`:`/api/liquidaciones/${id}/documento`;
  try{
   const pdfResponse=await fetch(new URL(pdfPath,request.url),{headers:{cookie:request.headers.get("cookie")||""},cache:"no-store"});
