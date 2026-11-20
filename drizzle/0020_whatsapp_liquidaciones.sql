@@ -1,6 +1,7 @@
 ALTER TABLE productores
  ADD COLUMN IF NOT EXISTS whatsapp_opt_in boolean NOT NULL DEFAULT false,
  ADD COLUMN IF NOT EXISTS whatsapp_opt_in_at timestamptz;
+--> statement-breakpoint
 
 CREATE TABLE IF NOT EXISTS whatsapp_liquidaciones (
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -18,7 +19,9 @@ CREATE TABLE IF NOT EXISTS whatsapp_liquidaciones (
  actualizado_en timestamptz NOT NULL DEFAULT now(),
  UNIQUE(tipo_liquidacion, liquidacion_id)
 );
+--> statement-breakpoint
 CREATE UNIQUE INDEX IF NOT EXISTS whatsapp_liquidaciones_meta_message_id_unique
  ON whatsapp_liquidaciones(meta_message_id) WHERE meta_message_id IS NOT NULL;
+--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS whatsapp_liquidaciones_productor_fecha_idx
  ON whatsapp_liquidaciones(productor_id, creado_en DESC);
