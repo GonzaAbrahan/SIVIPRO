@@ -4,10 +4,10 @@ import {FormEvent,useCallback,useEffect,useState} from "react";
 
 type Producer={
  id:string;numeroSocio:string|null;nombre:string;cuit:string|null;inv:string|null;telefono:string|null;
- email:string|null;domicilio:string|null;estado:"activo"|"inactivo"
+ email:string|null;domicilio:string|null;whatsappOptIn:boolean;estado:"activo"|"inactivo"
 };
-type Form={numeroSocio:string;nombre:string;cuit:string;inv:string;telefono:string;email:string;domicilio:string};
-const empty:Form={numeroSocio:"",nombre:"",cuit:"",inv:"",telefono:"",email:"",domicilio:""};
+type Form={numeroSocio:string;nombre:string;cuit:string;inv:string;telefono:string;email:string;domicilio:string;whatsappOptIn:boolean};
+const empty:Form={numeroSocio:"",nombre:"",cuit:"",inv:"",telefono:"",email:"",domicilio:"",whatsappOptIn:false};
 
 export default function ProducersPanel({role}:{role:string|null}){
  const [rows,setRows]=useState<Producer[]>([]);
@@ -32,11 +32,11 @@ export default function ProducersPanel({role}:{role:string|null}){
  function startCreate(){setEditing(null);setForm(empty);setMessage("");setOpen(true);}
  function startEdit(p:Producer){setEditing(p);setForm({
   numeroSocio:p.numeroSocio||"",nombre:p.nombre,cuit:p.cuit||"",inv:p.inv||"",telefono:p.telefono||"",
-  email:p.email||"",domicilio:p.domicilio||""
+  email:p.email||"",domicilio:p.domicilio||"",whatsappOptIn:!!p.whatsappOptIn
  });setMessage("");setOpen(true);}
  async function save(event:FormEvent){
   event.preventDefault();setSaving(true);setMessage("");
-  const payload=Object.fromEntries(Object.entries(form).map(([key,value])=>[key,value.trim()||undefined]));
+  const payload=Object.fromEntries(Object.entries(form).map(([key,value])=>[key,typeof value==="string"?(value.trim()||undefined):value]));
   const response=await fetch(editing?`/api/productores/${editing.id}`:"/api/productores",{
    method:editing?"PATCH":"POST",headers:{"content-type":"application/json"},body:JSON.stringify(payload)
   });
@@ -52,8 +52,8 @@ export default function ProducersPanel({role}:{role:string|null}){
  }
  return <><div className="title"><div><h1>Productores asociados</h1><p>Padrón oficial y productores recuperados de las importaciones de SIA Coop.</p></div>{canEdit&&<button className="primary" onClick={startCreate}>Agregar productor</button>}</div>
   {message&&<div className="notice"><b>Productores</b><span>{message}</span></div>}
-  <section className="panel tablePanel"><table><thead><tr><th>Socio</th><th>Nombre / razón social</th><th>CUIT</th><th>INV</th><th>Contacto</th><th>Estado</th><th>Acciones</th></tr></thead>
-   <tbody>{loading?<tr><td colSpan={7}>Consultando PostgreSQL…</td></tr>:rows.length===0?<tr><td colSpan={7}><div className="empty"><div className="emptyIcon">＋</div><h3>Padrón pendiente de importación</h3><p>No hay productores ficticios. Registre el primer productor real o importe el padrón oficial.</p></div></td></tr>:rows.map(p=><tr key={p.id}>
+  <section className="panel tablePanel"><table><thead><tr><th>Socio</th><th>Nombre / razón social</th><th>CUIT</th><th>INV</th><th>Contacto</th><th>WhatsApp</th><th>Estado</th><th>Acciones</th></tr></thead>
+   <tbody>{loading?<tr><td colSpan={8}>Consultando PostgreSQL…</td></tr>:rows.length===0?<tr><td colSpan={7}><div className="empty"><div className="emptyIcon">＋</div><h3>Padrón pendiente de importación</h3><p>No hay productores ficticios. Registre el primer productor real o importe el padrón oficial.</p></div></td></tr>:rows.map(p=><tr key={p.id}>
     <td>{p.numeroSocio||"Pendiente"}</td><td>{p.nombre}</td><td>{p.cuit||<span className="pending">Pendiente</span>}</td><td>{p.inv||"Pendiente"}</td><td>{p.telefono||p.email||"Pendiente"}</td>
     <td><span className={p.estado==="activo"?"ok":"pending"}>{p.estado}</span></td>
     <td>{canEdit&&<button type="button" onClick={()=>startEdit(p)}>Editar</button>} {canDisable&&p.estado==="activo"&&<button type="button" onClick={()=>disable(p)}>Dar de baja</button>}</td>
@@ -66,7 +66,7 @@ export default function ProducersPanel({role}:{role:string|null}){
     <label>Inscripción INV<input value={form.inv} onChange={e=>setForm({...form,inv:e.target.value})}/></label>
     <label>Teléfono<input value={form.telefono} onChange={e=>setForm({...form,telefono:e.target.value})}/></label>
     <label>Correo electrónico<input type="email" value={form.email} onChange={e=>setForm({...form,email:e.target.value})}/></label>
-   </div><label>Domicilio<input value={form.domicilio} onChange={e=>setForm({...form,domicilio:e.target.value})}/></label>
+   </div><label>Domicilio<input value={form.domicilio} onChange={e=>setForm({...form,domicilio:e.target.value})}/></label><label className="checkField"><input type="checkbox" checked={form.whatsappOptIn} onChange={e=>setForm({...form,whatsappOptIn:e.target.checked})}/> El productor autorizó recibir liquidaciones por WhatsApp. Registrar solo con consentimiento expreso.</label>
    <div className="dialogActions"><button type="button" onClick={()=>setOpen(false)}>Cancelar</button><button className="primary" disabled={saving}>{saving?"Guardando…":"Guardar productor"}</button></div>
    </form></div></div>}
  </>;
