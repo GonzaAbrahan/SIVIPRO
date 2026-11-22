@@ -13,6 +13,7 @@ const changes=z.object({
  cuit:z.string().min(11).max(13).optional(),
  inv:z.string().max(40).nullable().optional(),
  telefono:z.string().max(50).nullable().optional(),
+ whatsappOptIn:z.boolean().optional(),
  email:z.string().email().max(180).nullable().optional(),
  domicilio:z.string().max(1000).nullable().optional(),
  estado:z.enum(["activo","inactivo"]).optional()
@@ -27,7 +28,7 @@ async function handlePATCH(req:Request,{params}:{params:Promise<{id:string}>}){
   const db=getDb();
   const [before]=await db.select().from(productores).where(eq(productores.id,id)).limit(1);
   if(!before)return Response.json({error:"Productor no encontrado"},{status:404});
-  const [[updated]]=await db.batch([db.update(productores).set({...data,actualizadoEn:new Date()}).where(eq(productores.id,id)).returning(),db.insert(auditoria).values({usuarioId:access.usuario.proveedorId,entidad:"productores",entidadId:id,accion:data.estado==="inactivo"?"baja_logica":"modificacion",antes:before,despues:data})]);
+  const [[updated]]=await db.batch([db.update(productores).set({...data,whatsappOptInAt:data.whatsappOptIn===undefined?undefined:data.whatsappOptIn?new Date():null,actualizadoEn:new Date()}).where(eq(productores.id,id)).returning(),db.insert(auditoria).values({usuarioId:access.usuario.proveedorId,entidad:"productores",entidadId:id,accion:data.estado==="inactivo"?"baja_logica":"modificacion",antes:before,despues:data})]);
   return Response.json(updated);
  }catch(error){
   console.error("[productores] update failed");
