@@ -7,7 +7,8 @@ export function api<A extends unknown[]>(handler: (request: Request, ...args: A)
     let response: Response;
     try {
       if (!mutationAllowed(request)) return Response.json({error: 'Origen de solicitud no autorizado'}, {status: 403});
-      const maximum = request.headers.get('content-type')?.includes('multipart/form-data') ? 4 * 1024 * 1024 : 1024 * 1024;
+      const isLiquidationPdf = new URL(request.url).pathname.startsWith('/api/liquidaciones-documentos');
+      const maximum = isLiquidationPdf && request.headers.get('content-type')?.includes('multipart/form-data') ? 25 * 1024 * 1024 : request.headers.get('content-type')?.includes('multipart/form-data') ? 4 * 1024 * 1024 : 1024 * 1024;
       const length = Number(request.headers.get('content-length') || 0);
       if (length > maximum) return Response.json({error: 'La solicitud supera el límite permitido'}, {status: 413});
       if (request.body && !['GET', 'HEAD'].includes(request.method)) {
