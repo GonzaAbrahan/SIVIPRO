@@ -119,3 +119,23 @@ export const movimientosCuentaCorriente=pgTable("cuenta_corriente_movimientos",{
 });
 
 export const whatsappLiquidaciones=pgTable("whatsapp_liquidaciones",{id:uuid("id").defaultRandom().primaryKey(),tipoLiquidacion:varchar("tipo_liquidacion",{length:20}).notNull(),liquidacionId:uuid("liquidacion_id").notNull(),productorId:uuid("productor_id").references(()=>productores.id).notNull(),telefono:varchar("telefono",{length:30}).notNull(),periodo:varchar("periodo",{length:6}).notNull(),importeCentavos:bigint("importe_centavos",{mode:"number"}).notNull(),estado:varchar("estado",{length:20}).default("pendiente").notNull(),metaMessageId:varchar("meta_message_id",{length:180}),error:text("error"),solicitadoPor:varchar("solicitado_por",{length:180}).notNull(),creadoEn:timestamp("creado_en",{withTimezone:true}).defaultNow().notNull(),actualizadoEn:timestamp("actualizado_en",{withTimezone:true}).defaultNow().notNull()});
+
+
+export const liquidacionesDocumentos=pgTable("liquidaciones_documentos",{
+ id:uuid("id").defaultRandom().primaryKey(),
+ productorId:uuid("productor_id").references(()=>productores.id).notNull(),
+ tipoComprobante:varchar("tipo_comprobante",{length:2}).notNull(),
+ boca:varchar("boca",{length:10}).notNull(),
+ numero:varchar("numero",{length:30}).notNull(),
+ periodo:varchar("periodo",{length:6}).notNull(),
+ fechaEmision:date("fecha_emision").notNull(),
+ totalCentavos:bigint("total_centavos",{mode:"number"}).notNull(),
+ blobPath:text("blob_path").notNull(),
+ sha256:varchar("sha256",{length:64}).notNull(),
+ nombreArchivo:text("nombre_archivo").notNull(),
+ paginaOriginal:integer("pagina_original").notNull(),
+ paginaDuplicado:integer("pagina_duplicado").notNull(),
+ tamanoBytes:bigint("tamano_bytes",{mode:"number"}).notNull(),
+ usuarioId:varchar("usuario_id",{length:180}).notNull(),
+ creadoEn:timestamp("creado_en",{withTimezone:true}).defaultNow().notNull()
+});
