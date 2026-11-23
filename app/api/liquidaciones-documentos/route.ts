@@ -1,4 +1,5 @@
 import {createHash} from "node:crypto";
+import {PDFDocument} from "pdf-lib";
 import {put} from "@vercel/blob";
 import {and,desc,eq,like} from "drizzle-orm";
 import {z} from "zod";
@@ -29,7 +30,11 @@ export const POST=api(async(request:Request)=>{
  const valid=z.object({productorId:z.string().uuid(),tipo:z.enum(["36","37"]),boca:z.string().min(1).max(10),numero:z.string().min(1).max(30),periodo:z.string().regex(/^\d{6}$/),fecha:z.string().regex(/^\d{4}-\d{2}-\d{2}$/),total:z.number().int().nonnegative(),paginaOriginal:z.number().int().positive(),paginaDuplicado:z.number().int().positive()}).safeParse({productorId, tipo,boca,numero,periodo,fecha,total,paginaOriginal,paginaDuplicado});
  if(!valid.success||paginaDuplicado<=paginaOriginal||!(file instanceof File))return Response.json({error:"Revisá los datos del comprobante y el PDF."},{status:400});
  if(file.type!=="application/pdf"||file.size<8||file.size>20*1024*1024)return Response.json({error:"El archivo debe ser PDF y no superar 20 MB."},{status:413});
- const bytes=Buffer.from(await file.arrayBuffer());if(bytes.subarray(0,5).toString("ascii")!=="%PDF-")return Response.json({error:"El contenido no es un PDF válido."},{status:415});
+ const sourceBytes=Buffer.from(await file.arrayBuffer());if(sourceBytes.subarray(0,5).toString("ascii")!=="%PDF-")return Response.json({error:"El contenido no es un PDF válido."},{status:415});
+ let pdf:PDFDocument;try{pdf=await PDFDocument.load(sourceBytes)}catch{return Response.json({error:"No se pudo leer el PDF."},{status:415})}
+ if(paginaDuplicado!==paginaOriginal+1||paginaDuplicado>pdf.getPageCount())return Response.json({error:"Indicá dos páginas consecutivas: ORIGINAL y DUPLICADO."},{status:422});
+ const single=await PDFDocument.create(),pages=await single.copyPages(pdf,[paginaOriginal-1,paginaDuplicado-1]);pages.forEach(p=>single.addPage(p));
+ const bytes=Buffer.from(await single.save());
  const sha=createHash("sha256").update(bytes).digest("hex"),db=getDb();
  const [producer]=await db.select({id:productores.id}).from(productores).where(eq(productores.id,producerId)).limit(1);if(!producer)return Response.json({error:"Productor inexistente."},{status:404});
  const path=`liquidaciones-originales/${periodo}/${tipo}-${boca}-${numero}-${sha.slice(0,12)}.pdf`;
