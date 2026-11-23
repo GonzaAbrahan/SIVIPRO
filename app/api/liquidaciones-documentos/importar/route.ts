@@ -10,7 +10,8 @@ import {liquidacionesDocumentos,productores} from "@/lib/schema";
 
 export const runtime="nodejs";
 const itemSchema=z.object({tipo:z.enum(["36","37"]),boca:z.string().min(1).max(10),numero:z.string().min(1).max(30),periodo:z.string().regex(/^\d{6}$/),fechaEmision:z.string().regex(/^\d{4}-\d{2}-\d{2}$/),cuit:z.string().min(10).max(13),totalCentavos:z.number().int().nonnegative(),paginaOriginal:z.number().int().positive(),paginaDuplicado:z.number().int().positive()});
-const digits=(v:string)=>v.replace(/\D/g,"");\nconst cuitCandidates=(v:string)=>{const d=digits(v);return d.length===10?[d.slice(0,2)+d.slice(2,9).padStart(8,"0")+d.slice(9)]:[d];};
+const digits=(v:string)=>v.replace(/\D/g,"");
+const cuitCandidates=(v:string)=>{const d=digits(v);return d.length===10?[d.slice(0,2)+d.slice(2,9).padStart(8,"0")+d.slice(9)]:[d];};
 export const POST=api(async(request:Request)=>{
  const auth=await requireRoles(["administrador"]);if(!auth.ok)return Response.json({error:auth.error},{status:auth.status});
  if(!process.env.BLOB_READ_WRITE_TOKEN)return Response.json({error:"Falta configurar BLOB_READ_WRITE_TOKEN."},{status:503});
