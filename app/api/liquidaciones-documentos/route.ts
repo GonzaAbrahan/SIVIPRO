@@ -36,7 +36,7 @@ export const POST=api(async(request:Request)=>{
  const single=await PDFDocument.create(),pages=await single.copyPages(pdf,[paginaOriginal-1,paginaDuplicado-1]);pages.forEach(p=>single.addPage(p));
  const bytes=Buffer.from(await single.save());
  const sha=createHash("sha256").update(bytes).digest("hex"),db=getDb();
- const [producer]=await db.select({id:productores.id}).from(productores).where(eq(productores.id,producerId)).limit(1);if(!producer)return Response.json({error:"Productor inexistente."},{status:404});
+ const [producer]=await db.select({id:productores.id}).from(productores).where(eq(productores.id,productorId)).limit(1);if(!producer)return Response.json({error:"Productor inexistente."},{status:404});
  const path=`liquidaciones-originales/${periodo}/${tipo}-${boca}-${numero}-${sha.slice(0,12)}.pdf`;
  const blob=await put(path,bytes,{access:"private",addRandomSuffix:false,contentType:"application/pdf"});
  try{
