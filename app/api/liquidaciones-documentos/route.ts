@@ -40,7 +40,7 @@ export const POST=api(async(request:Request)=>{
  const path=`liquidaciones-originales/${periodo}/${tipo}-${boca}-${numero}-${sha.slice(0,12)}.pdf`;
  const blob=await put(path,bytes,{access:"private",addRandomSuffix:false,contentType:"application/pdf"});
  try{
-  const [created]=await db.insert(liquidacionesDocumentos).values({productorId:producerId,tipoComprobante:tipo,boca,numero,periodo,fechaEmision:fecha,totalCentavos:total,blobPath:blob.pathname,sha256:sha,nombreArchivo:file.name.slice(0,240),paginaOriginal,paginaDuplicado,tamanoBytes:bytes.length,usuarioId:a.usuario.proveedorId}).returning({id:liquidacionesDocumentos.id});
+  const [created]=await db.insert(liquidacionesDocumentos).values({productorId:productorId,tipoComprobante:tipo,boca,numero,periodo,fechaEmision:fecha,totalCentavos:total,blobPath:blob.pathname,sha256:sha,nombreArchivo:file.name.slice(0,240),paginaOriginal,paginaDuplicado,tamanoBytes:bytes.length,usuarioId:a.usuario.proveedorId}).returning({id:liquidacionesDocumentos.id});
   return Response.json({ok:true,id:created.id},{status:201});
  }catch(error){const {del}=await import("@vercel/blob");await del(blob.pathname).catch(()=>{});return Response.json({error:"Ya existe ese comprobante o el archivo no pudo registrarse."},{status:409});}
 });
