@@ -1,6 +1,6 @@
 import {createHash} from "node:crypto";
 import {put} from "@vercel/blob";
-import {and,desc,eq,ilike} from "drizzle-orm";
+import {and,desc,eq,like} from "drizzle-orm";
 import {z} from "zod";
 import {api} from "@/lib/api";
 import {getDb} from "@/lib/db";
@@ -9,15 +9,14 @@ import {liquidacionesDocumentos,productores} from "@/lib/schema";
 
 export const runtime="nodejs";
 const roles=["administrador","tesoreria","consejo","socio"] as const;
-const digits=(v:string)=>v.replace(/\\D/g,"");
 export const GET=api(async(request:Request)=>{
  const a=await requireRoles([...roles]);if(!a.ok)return Response.json({error:a.error},{status:a.status});
  if(a.usuario.rol==="socio"&&!a.usuario.productorId)return Response.json({error:"Cuenta no vinculada a un productor."},{status:403});
- const url=new URL(request.url),periodo=url.searchParams.get("periodo")||"",tipo=url.searchParams.get("tipo")||"",productorId=url.searchParams.get("productorId")||"";
+ const url=new URL(request.url),periodo=url.searchParams.get("periodo")||"",anio=url.searchParams.get("anio")||"",mes=url.searchParams.get("mes")||"",tipo=url.searchParams.get("tipo")||"",productorId=url.searchParams.get("productorId")||"";
  const conditions=[];
  if(a.usuario.rol==="socio")conditions.push(eq(liquidacionesDocumentos.productorId,a.usuario.productorId!));
  else if(productorId)conditions.push(eq(liquidacionesDocumentos.productorId,productorId));
- if(periodo)conditions.push(eq(liquidacionesDocumentos.periodo,periodo));
+ if(periodo)conditions.push(eq(liquidacionesDocumentos.periodo,periodo));else if(anio&&mes)conditions.push(eq(liquidacionesDocumentos.periodo,anio+mes));else if(anio)conditions.push(like(liquidacionesDocumentos.periodo,anio+"%"));else if(mes)conditions.push(like(liquidacionesDocumentos.periodo,"%"+mes));
  if(tipo)conditions.push(eq(liquidacionesDocumentos.tipoComprobante,tipo));
  const db=getDb(),q=db.select({id:liquidacionesDocumentos.id,productorId:liquidacionesDocumentos.productorId,productor:productores.nombre,tipo:liquidacionesDocumentos.tipoComprobante,boca:liquidacionesDocumentos.boca,numero:liquidacionesDocumentos.numero,periodo:liquidacionesDocumentos.periodo,fechaEmision:liquidacionesDocumentos.fechaEmision,totalCentavos:liquidacionesDocumentos.totalCentavos,nombreArchivo:liquidacionesDocumentos.nombreArchivo,creadoEn:liquidacionesDocumentos.creadoEn}).from(liquidacionesDocumentos).innerJoin(productores,eq(liquidacionesDocumentos.productorId,productores.id)).$dynamic();
  const rows=await q.where(conditions.length?and(...conditions):undefined).orderBy(desc(liquidacionesDocumentos.periodo),desc(liquidacionesDocumentos.numero));
